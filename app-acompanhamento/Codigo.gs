@@ -206,7 +206,7 @@ function diagnosticarFechamento() {
       : 'NÃO achei tabela com colunas Nome e Cargo. Abas vistas: ' + (d.abasVistas || []).join(', ')));
     if (d.ok) {
       out.push('  Por cargo: ' + Object.keys(d.resumo.porCargo).sort().map(function (k) { return k + ' (' + d.resumo.porCargo[k] + ')'; }).join('; '));
-      out.push('  Sem loja identificada: ' + d.resumo.semLoja + ' de ' + d.pessoas + ' (essas ficam em "Base (apoio)" ou "Gestão e RH")');
+      out.push('  Sem loja identificada: ' + d.resumo.semLoja + ' de ' + d.pessoas + ' (essas ficam em "Outros")');
       out.push('  Valores de loja/setor lidos: ' + Object.keys(d.valoresLoja || {}).sort().slice(0, 40).map(function (k) { return k + ' (' + d.valoresLoja[k] + ')'; }).join('; '));
       out.push('  Por setor: ' + Object.keys(d.resumo.porSetor).sort().map(function (k) { return k + ' (' + d.resumo.porSetor[k] + ')'; }).join('; '));
     }
@@ -307,7 +307,8 @@ function api_setores() {
     var setor = String(l.setor || '').trim() || 'Outros';
     (mapa[setor] = mapa[setor] || []).push(nome);
   });
-  return Object.keys(mapa).sort().map(function (s) { return { setor: s, nomes: mapa[s].sort() }; });
+  var ordem = function (s) { var i = ORDEM_SETORES.indexOf(s); return i < 0 ? 98 : i; };
+  return Object.keys(mapa).sort(function (a, b) { return ordem(a) - ordem(b) || (a < b ? -1 : 1); }).map(function (s) { return { setor: s, nomes: mapa[s].sort() }; });
 }
 
 function api_login(nome, pin) {

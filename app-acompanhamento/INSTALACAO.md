@@ -21,7 +21,10 @@ Tudo fica numa planilha Google que só você (RH) abre. As pessoas vêm do fecha
 ## Como o site sabe quem é quem
 - **Colaboradores** vem do **fechamento** (FECHAMENTO TINTOMAX 2026 e Fechamento Cooperativa 2026): vale a **última aba** que tiver uma tabela com as colunas **Nome** e **Cargo** (e **Loja**). Só nome, cargo e loja são lidos; **salários e descontos nunca são copiados**.
 - Quando você criar a aba de um mês novo, o app passa a usá-la sozinho. A leitura roda **todo dia por volta das 5h** e também quando você rodar **atualizarColaboradores**.
-- **Setor** vem do **nome do setor** escrito no fechamento (Norte, Sul, Sudeste, Nordeste, Litoral) ou, se não houver, da **loja** de cada pessoa (Joinville e Praias contam como Sul). Gestores e RH ficam em "Gestão e RH"; quem não tem loja fica em "Base (apoio)".
+- **Setor** de cada pessoa:
+  - **Comerciais:** Norte, Nordeste, Sul, Sudeste e Litoral. Vem do nome do setor escrito no fechamento ou, se não houver, da loja (Joinville e Praias contam como Sul).
+  - **Apoio:** **Logística** (CDT, expedição), **Frota** (motoristas), **Suprimentos** (compras), **TI**, **Finanças** (financeiro, controladoria), **RH**, e também Marketing, Expansão, Zeladoria e Diretoria. Vem do nome do time ou, se não houver, do cargo.
+  - Não existe mais "Gestão e RH" nem "Base": gestores e RH ficam no setor onde trabalham. Quem não se encaixa em nenhum fica em **Outros**.
 - **Responsável** pelo cargo escrito no fechamento: **multiplicador(a)**, **supervisor comercial** e **apoio responsável** = lider; **gestor** = gestor; **RH** = rh. O gestor de cada líder é o gestor que tem a loja dele.
 - **Equipe de cada responsável** (os nomes que ele vê): primeiro quem tem o nome dele na coluna `responsavel` da aba Colaboradores; se ninguém, quem trabalha na mesma loja; se ainda não houver, o mesmo setor. Gestores e RH nunca aparecem como equipe de ninguém.
 - Se o fechamento não abrir, o app usa como plano B a planilha do Factorial do painel (de 06/10/2026) e avisa na mensagem.
@@ -38,7 +41,7 @@ Rode **atualizarColaboradores** quando quiser (sai na hora, sem esperar as 5h). 
 - Se o PDF falhar na hora de salvar, o acompanhamento é salvo mesmo assim, e o documento é gerado na primeira vez que alguém abrir.
 
 ## Se só aparecem poucos setores
-Os setores vêm da **loja** de cada responsável. Se aparecerem só "Gestão e RH" e "Base (apoio)", o app não achou a loja no fechamento. Confira na aba **Lideres** se a coluna `lojas` está preenchida e rode **diagnosticarFechamento**: ela diz a aba e as colunas lidas e quantas pessoas ficaram "sem loja identificada". O app procura a loja na coluna Loja/Setor/Equipe, em qualquer célula da linha com "Loja nn" e em linhas de título de seção ("LOJA 07" acima das pessoas).
+Os setores vêm da **loja** de cada responsável. Se quase todo mundo aparecer em "Outros", o app não achou a loja nem o setor no fechamento. Confira na aba **Lideres** se a coluna `lojas` está preenchida e rode **diagnosticarFechamento**: ela diz a aba e as colunas lidas e quantas pessoas ficaram "sem loja identificada". O app procura a loja na coluna Loja/Setor/Equipe, em qualquer célula da linha com "Loja nn" e em linhas de título de seção ("LOJA 07" acima das pessoas).
 
 ## Fotos das anotações
 - No formulário, **"Anotou à mão? Anexe a foto"**: o líder tira foto da folha (até 4). Com foto, **o texto digitado deixa de ser obrigatório**.

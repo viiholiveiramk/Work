@@ -49,7 +49,7 @@ t('lideres: automaticos pelo cargo, com PIN, setor, gestor da loja; edicoes manu
   assert.equal(por('Lia Supervisora Teste').setor, 'Sul');
   assert.equal(por('Lia Supervisora Teste').gestor, 'Gil Gestor Teste');
   assert.equal(por('Leo Multiplicador Teste').gestor, 'Gil Gestor Teste');
-  assert.equal(por('Gil Gestor Teste').setor, L.SETOR_GESTAO);
+  assert.equal(por('Gil Gestor Teste').setor, 'Sul'); assert.equal(por('Rita RH Teste').setor, 'RH');
   assert.ok(por('Lia Supervisora Teste').pin);
   // rodar de novo mantem PIN e edicao; adicionar a mao uma pessoa vira lider com lojas/setor preenchidos
   const editado = l.map((x) => (x.nome === 'Lia Supervisora Teste' ? Object.assign({}, x, { pin: '4321', gestor: 'Outro Gestor' }) : x)).concat([{ nome: 'Ana Apoio Teste', pin: '', papel: 'lider', gestor: '', setor: '', lojas: '' }]);
@@ -130,8 +130,9 @@ t('preparar planilha: cria abas, traz colaboradores e responsaveis com PIN', () 
 t('tela de entrada: setores com os responsaveis (sem PIN)', () => {
   const s = appPronto().api_setores();
   const sj = s.find((x) => x.setor === 'Sul');
-  assert.deepEqual(Array.from(sj.nomes), ['Leo Multiplicador Teste', 'Lia Supervisora Teste']); // Sul = Joinville + Praias
-  assert.ok(s.find((x) => x.setor === 'Gestão e RH').nomes.includes('Gil Gestor Teste'));
+  assert.deepEqual(Array.from(sj.nomes), ['Gil Gestor Teste', 'Leo Multiplicador Teste', 'Lia Supervisora Teste']); // Sul = Joinville + Praias, com o gestor das lojas
+  assert.ok(s.find((x) => x.setor === 'Sul').nomes.includes('Gil Gestor Teste') && s.find((x) => x.setor === 'RH').nomes.includes('Rita RH Teste'));
+  assert.ok(!JSON.stringify(s).includes('Gestão e RH') && !JSON.stringify(s).includes('Base (apoio)'));
 });
 
 t('atualizar de novo mantem PIN e o responsavel digitado a mao', () => {
@@ -229,6 +230,19 @@ t('setor escrito por extenso no fechamento (Norte, Nordeste, Sul...) aparece na 
   const ana = app.ler_('lideres').find((l) => l.nome === 'Ana Norte Teste');
   const d = app.api_dados('Ana Norte Teste', ana.pin);
   assert.deepEqual(Array.from(d.pessoas.map((p) => p.nome)), ['Gui Apoio Teste']);
+});
+
+t('areas de apoio viram setor: Logistica, Frota, Suprimentos, TI, Financas, RH (por time ou por cargo)', () => {
+  const st = (x, c) => L.setorDoTexto_(x, c);
+  assert.deepEqual([st('Frota - TMX', 'MOTORISTA'), st('CDT', 'APOIO LOGÍSTICO'), st('Compras', 'COMPRAS'), st('T.I.', 'TI'), st('Financeiro', 'CONTROLADORIA'), st('Recursos Humanos', 'RH (RECURSOS HUMANOS)'), st('', 'MOTORISTA'), st('', 'xyz')],
+    ['Frota', 'Logística', 'Suprimentos', 'TI', 'Finanças', 'RH', 'Frota', 'Outros']);
+  const fech = { Dez: [['FECHAMENTO'], ['Setor', 'Nome', 'Cargo', 'Salário'],
+    ['FROTA', 'FABIO FROTA TESTE', 'SUPERVISOR', 1], ['LOGÍSTICA', 'GABI LOG TESTE', 'MULTIPLICADOR DE EXPEDIÇÃO', 2], ['SUPRIMENTOS', 'HUGO COMPRAS TESTE', 'GESTOR DE COMPRAS', 3],
+    ['TI', 'IVO TI TESTE', 'GESTOR DE TI', 4], ['FINANÇAS', 'JANA FIN TESTE', 'GESTOR DE FINANÇAS', 5], ['RH', 'KIKA RH TESTE', 'RH (RECURSOS HUMANOS), Analista', 6]] };
+  const app = carregarApp(arqs, { factorial: FACTORIAL_TESTE, fechamento: fech });
+  app.prepararPlanilha();
+  const setores = Array.from(app.api_setores().map((s) => s.setor));
+  assert.deepEqual(setores, ['Logística', 'Frota', 'Suprimentos', 'TI', 'Finanças', 'RH']); // na ordem da tela, sem Gestao/Base
 });
 
 t('diagnostico do fechamento: mostra aba, colunas e contagens, sem nomes nem valores', () => {
