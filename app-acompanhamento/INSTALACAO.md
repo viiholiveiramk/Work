@@ -21,7 +21,7 @@ Tudo fica numa planilha Google que só você (RH) abre. As pessoas vêm do fecha
 ## Como o site sabe quem é quem
 - **Colaboradores** vem do **fechamento** (FECHAMENTO TINTOMAX 2026 e Fechamento Cooperativa 2026): vale a **última aba** que tiver uma tabela com as colunas **Nome** e **Cargo** (e **Loja**). Só nome, cargo e loja são lidos; **salários e descontos nunca são copiados**.
 - Quando você criar a aba de um mês novo, o app passa a usá-la sozinho. A leitura roda **todo dia por volta das 5h** e também quando você rodar **atualizarColaboradores**.
-- **Setor** vem da loja, com o mesmo mapa do painel (Norte, Sul Joinville, Sul Praias, Sudeste, Nordeste, Litoral). Gestores e RH ficam em "Gestão e RH"; quem não tem loja fica em "Base (apoio)".
+- **Setor** vem do **nome do setor** escrito no fechamento (Norte, Sul, Sudeste, Nordeste, Litoral) ou, se não houver, da **loja** de cada pessoa (Joinville e Praias contam como Sul). Gestores e RH ficam em "Gestão e RH"; quem não tem loja fica em "Base (apoio)".
 - **Responsável** pelo cargo escrito no fechamento: **multiplicador(a)**, **supervisor comercial** e **apoio responsável** = lider; **gestor** = gestor; **RH** = rh. O gestor de cada líder é o gestor que tem a loja dele.
 - **Equipe de cada responsável** (os nomes que ele vê): primeiro quem tem o nome dele na coluna `responsavel` da aba Colaboradores; se ninguém, quem trabalha na mesma loja; se ainda não houver, o mesmo setor. Gestores e RH nunca aparecem como equipe de ninguém.
 - Se o fechamento não abrir, o app usa como plano B a planilha do Factorial do painel (de 06/10/2026) e avisa na mensagem.

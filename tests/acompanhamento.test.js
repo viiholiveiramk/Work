@@ -17,8 +17,8 @@ t('validacao pede pessoa, data, conversa e missao; gravou exige resumo', () => {
 
 t('lojas, setor e papel pelo cargo (mesmo mapa do painel de RH)', () => {
   assert.deepEqual(L.lojasDe_('Loja 04, Loja 18, Zeladoria'), [4, 18]);
-  assert.equal(L.setorDasLojas_([7]), 'Sul Joinville');
-  assert.equal(L.setorDasLojas_([12]), 'Sul Praias');
+  assert.equal(L.setorDasLojas_([7]), 'Sul');
+  assert.equal(L.setorDasLojas_([12]), 'Sul');
   assert.equal(L.setorDasLojas_([]), L.SETOR_BASE);
   assert.equal(L.setorDasLojas_([99]), L.SETOR_BASE);
   assert.equal(L.papelPeloCargo_('SUPERVISOR COMERCIAL, Nivel 1'), 'lider');
@@ -34,7 +34,7 @@ t('colaboradores: tira desligados, perfis de teste e o perfil do DP; nome comple
   const nomes = c.map((x) => x.nome);
   assert.ok(nomes.includes('Ana Apoio Teste'));
   assert.ok(!nomes.includes('Dani Sai Teste') && !nomes.includes('Eva Contabilidade DP') && !nomes.includes('Perfil Sem Uso'));
-  assert.equal(c.find((x) => x.nome === 'Ana Apoio Teste').setor, 'Sul Joinville');
+  assert.equal(c.find((x) => x.nome === 'Ana Apoio Teste').setor, 'Sul');
   const dup = L.colaboradoresDoFactorial_([{ nome: 'Joao', sobrenome: 'Silva', equipe: 'Loja 07' }, { nome: 'João', sobrenome: 'Silva', equipe: 'Loja 07' }]);
   assert.notEqual(dup[0].id, dup[1].id);
 });
@@ -46,7 +46,7 @@ t('lideres: automaticos pelo cargo, com PIN, setor, gestor da loja; edicoes manu
   const por = (n) => l.find((x) => x.nome === n);
   assert.equal(l.length, 4); // Lia, Leo, Gil, Rita
   assert.equal(por('Lia Supervisora Teste').papel, 'lider');
-  assert.equal(por('Lia Supervisora Teste').setor, 'Sul Joinville');
+  assert.equal(por('Lia Supervisora Teste').setor, 'Sul');
   assert.equal(por('Lia Supervisora Teste').gestor, 'Gil Gestor Teste');
   assert.equal(por('Leo Multiplicador Teste').gestor, 'Gil Gestor Teste');
   assert.equal(por('Gil Gestor Teste').setor, L.SETOR_GESTAO);
@@ -57,7 +57,7 @@ t('lideres: automaticos pelo cargo, com PIN, setor, gestor da loja; edicoes manu
   assert.equal(l2.find((x) => x.nome === 'Lia Supervisora Teste').pin, '4321');
   assert.equal(l2.find((x) => x.nome === 'Lia Supervisora Teste').gestor, 'Outro Gestor');
   const ana = l2.find((x) => x.nome === 'Ana Apoio Teste');
-  assert.equal(ana.lojas, 'Loja 07'); assert.equal(ana.setor, 'Sul Joinville'); assert.ok(ana.pin);
+  assert.equal(ana.lojas, 'Loja 07'); assert.equal(ana.setor, 'Sul'); assert.ok(ana.pin);
 });
 
 const colabs = L.colaboradoresDoFactorial_(linhasF);
@@ -91,7 +91,7 @@ t('painel do gestor conta equipe, mes, atrasados e nunca acompanhados', () => {
   const p = L.painelGestor_(gil, lideres, colabs, ac, '2026-11-25');
   const l = p.lideres.find((x) => x.nome === 'Lia Supervisora Teste');
   assert.equal(l.resumo.pessoas, 2); assert.equal(l.resumo.emDia, 1); assert.equal(l.resumo.atrasados, 1); assert.equal(l.resumo.acompanhamentosMes, 1);
-  assert.equal(l.setor, 'Sul Joinville');
+  assert.equal(l.setor, 'Sul');
   assert.equal(p.totais.lideres, 3);
 });
 
@@ -129,8 +129,8 @@ t('preparar planilha: cria abas, traz colaboradores e responsaveis com PIN', () 
 
 t('tela de entrada: setores com os responsaveis (sem PIN)', () => {
   const s = appPronto().api_setores();
-  const sj = s.find((x) => x.setor === 'Sul Joinville');
-  assert.deepEqual(Array.from(sj.nomes), ['Lia Supervisora Teste']);
+  const sj = s.find((x) => x.setor === 'Sul');
+  assert.deepEqual(Array.from(sj.nomes), ['Leo Multiplicador Teste', 'Lia Supervisora Teste']); // Sul = Joinville + Praias
   assert.ok(s.find((x) => x.setor === 'Gestão e RH').nomes.includes('Gil Gestor Teste'));
 });
 
@@ -202,16 +202,33 @@ t('fechamento: usa a ULTIMA aba com tabela (pula "Resumo"), converte o Excel, ap
   assert.ok(l.includes('Bia Apoio Resp Teste|lider') && l.includes('Maria Multiplicadora Teste|lider') && l.includes('Leo Multiplicador Teste|lider') && l.includes('Gil Gestor Teste|gestor') && l.includes('Lia Supervisora Teste|lider'));
   assert.ok(!l.some((x) => x.startsWith('Ana Apoio') || x.startsWith('Cris')));
   const setores = Array.from(app.api_setores().map((s) => s.setor));
-  assert.ok(setores.includes('Sul Joinville') && setores.includes('Sul Praias'));
+  assert.ok(setores.includes('Sul'));
 });
 
 t('fechamento: acha a loja pela coluna, por outra coluna da linha ou pelo titulo de secao', () => {
   const nomes = (r) => r.pessoas.map((p) => p.nome + '|' + L.setorDasLojas_(L.lojasDe_(p.equipe)));
-  assert.deepEqual(nomes(L.lerFechamento_([['Loja', 'Nome', 'Cargo'], ['LOJA 07', 'ANA SOUZA', 'APOIO COMERCIAL'], [12, 'BETO LIMA', 'MULTIPLICADOR DE CAIXA']])), ['Ana Souza|Sul Joinville', 'Beto Lima|Sul Praias']);
-  assert.deepEqual(nomes(L.lerFechamento_([['Nome', 'Cargo', 'Salario'], ['LOJA 07', '', ''], ['ANA SOUZA', 'APOIO COMERCIAL', 1], ['', '', ''], ['LOJA 12', '', ''], ['BETO LIMA', 'MULTIPLICADOR DE CAIXA', 2]])), ['Ana Souza|Sul Joinville', 'Beto Lima|Sul Praias']);
-  assert.deepEqual(nomes(L.lerFechamento_([['Loja', 'Nome', 'Cargo', 'Empresa'], ['', 'ANA SOUZA', 'APOIO COMERCIAL', 'TINTOMAX LOJA 05']])), ['Ana Souza|Sul Joinville']);
+  assert.deepEqual(nomes(L.lerFechamento_([['Loja', 'Nome', 'Cargo'], ['LOJA 07', 'ANA SOUZA', 'APOIO COMERCIAL'], [12, 'BETO LIMA', 'MULTIPLICADOR DE CAIXA']])), ['Ana Souza|Sul', 'Beto Lima|Sul']);
+  assert.deepEqual(nomes(L.lerFechamento_([['Nome', 'Cargo', 'Salario'], ['LOJA 07', '', ''], ['ANA SOUZA', 'APOIO COMERCIAL', 1], ['', '', ''], ['LOJA 12', '', ''], ['BETO LIMA', 'MULTIPLICADOR DE CAIXA', 2]])), ['Ana Souza|Sul', 'Beto Lima|Sul']);
+  assert.deepEqual(nomes(L.lerFechamento_([['Loja', 'Nome', 'Cargo', 'Empresa'], ['', 'ANA SOUZA', 'APOIO COMERCIAL', 'TINTOMAX LOJA 05']])), ['Ana Souza|Sul']);
   const r = L.lerFechamento_([['Nome', 'Cargo'], ['ANA SOUZA', 'APOIO COMERCIAL'], ['BETO LIMA', 'APOIO COMERCIAL']]);
   assert.equal(L.resumoDoFechamento_(r.pessoas).semLoja, 2);
+});
+
+t('setor escrito por extenso no fechamento (Norte, Nordeste, Sul...) aparece na tela de entrada', () => {
+  assert.equal(L.setorPorNome_('NORDESTE'), 'Nordeste'); assert.equal(L.setorPorNome_('Setor Norte'), 'Norte');
+  assert.equal(L.setorPorNome_('SUL JOINVILLE'), 'Sul'); assert.equal(L.setorPorNome_('Financeiro'), '');
+  const fech = { Dez: [['FECHAMENTO'], ['Setor', 'Nome', 'Cargo', 'Salário'],
+    ['NORTE', 'ANA NORTE TESTE', 'SUPERVISOR COMERCIAL', 1], ['NORDESTE', 'BETO NORDESTE TESTE', 'SUPERVISOR COMERCIAL', 2],
+    ['SUL', 'CRIS SUL TESTE', 'MULTIPLICADORA DE CAIXA', 3], ['SUDESTE', 'DANI SUDESTE TESTE', 'APOIO RESPONSÁVEL', 4],
+    ['LITORAL', 'EVA LITORAL TESTE', 'MULTIPLICADOR DE EXPEDIÇÃO', 5], ['NORTE', 'GUI APOIO TESTE', 'APOIO COMERCIAL', 6]] };
+  const app = carregarApp(arqs, { factorial: FACTORIAL_TESTE, fechamento: fech });
+  assert.ok(app.prepararPlanilha().includes('Fonte: fechamento'));
+  const setores = Array.from(app.api_setores().map((s) => s.setor));
+  for (const s of ['Norte', 'Nordeste', 'Sul', 'Sudeste', 'Litoral']) assert.ok(setores.includes(s), 'falta ' + s + ': ' + setores);
+  // a equipe de quem e do Norte e o pessoal do Norte
+  const ana = app.ler_('lideres').find((l) => l.nome === 'Ana Norte Teste');
+  const d = app.api_dados('Ana Norte Teste', ana.pin);
+  assert.deepEqual(Array.from(d.pessoas.map((p) => p.nome)), ['Gui Apoio Teste']);
 });
 
 t('diagnostico do fechamento: mostra aba, colunas e contagens, sem nomes nem valores', () => {
@@ -219,7 +236,7 @@ t('diagnostico do fechamento: mostra aba, colunas e contagens, sem nomes nem val
   app.prepararPlanilha();
   const d = app.diagnosticarFechamento();
   assert.ok(d.includes('aba "Dez"') && d.includes('cabeçalho na linha 3') && d.includes('7 pessoas'));
-  assert.ok(d.includes('SUPERVISOR COMERCIAL (1)') && d.includes('Sul Joinville'));
+  assert.ok(d.includes('SUPERVISOR COMERCIAL (1)') && d.includes('Sul'));
   assert.ok(!/LIA SUPERVISORA|ANA APOIO|GIL GESTOR/i.test(d), 'nomes no diagnostico');
   for (let i = 1; i <= 8; i++) assert.ok(!d.includes(String(sal(i))));
 });

@@ -31,7 +31,7 @@ function novoId_(prefixo) {
 // ---------- setores, lideres e equipes (a partir do Factorial) ----------
 // Mesmo mapa de lojas por setor do painel de RH (apps-script/Regras.gs).
 var SETORES_LOJAS = {
-  'Norte': [2, 9, 16, 21], 'Sul Joinville': [5, 7, 8, 17], 'Sul Praias': [12, 19, 22, 26],
+  'Norte': [2, 9, 16, 21], 'Sul': [5, 7, 8, 17, 12, 19, 22, 26],
   'Sudeste': [6, 10, 11, 13, 23], 'Nordeste': [4, 18, 20, 24], 'Litoral': [3, 14, 15, 25]
 };
 var SETOR_GESTAO = 'Gestão e RH';
@@ -48,6 +48,23 @@ function lojasDe_(texto) {
     if (out.indexOf(n) === -1) out.push(n);
   }
   return out;
+}
+
+// Setor escrito por extenso no texto (ex.: "NORDESTE", "Setor Sul", "Sul Joinville"). Joinville e Praias contam como Sul.
+function setorPorNome_(texto) {
+  var n = norm_(texto);
+  if (/\bnordeste\b/.test(n)) return 'Nordeste';
+  if (/\bnorte\b/.test(n)) return 'Norte';
+  if (/\bsudeste\b/.test(n)) return 'Sudeste';
+  if (/\blitoral\b/.test(n)) return 'Litoral';
+  if (/\bsul\b|joinville|praias/.test(n)) return 'Sul';
+  return '';
+}
+
+// Setor de um texto de equipe/loja/setor: primeiro pelo numero da loja, depois pelo nome do setor, senao Base.
+function setorDoTexto_(texto) {
+  var porLoja = setorDasLojas_(lojasDe_(texto));
+  return porLoja !== SETOR_BASE ? porLoja : (setorPorNome_(texto) || SETOR_BASE);
 }
 
 // Setor pelas lojas. Sem loja = Base. Lojas de setores diferentes: vale o setor da primeira.
@@ -70,7 +87,7 @@ function papelPeloCargo_(cargo) {
 }
 
 function setorDoLider_(papel, lojasTexto) {
-  return (papel === 'gestor' || papel === 'rh') ? SETOR_GESTAO : setorDasLojas_(lojasDe_(lojasTexto));
+  return (papel === 'gestor' || papel === 'rh') ? SETOR_GESTAO : setorDoTexto_(lojasTexto);
 }
 
 function ativoSim_(v) { var a = norm_(v || 'sim'); return a !== 'nao'; }
@@ -90,7 +107,7 @@ function colaboradoresDoFactorial_(linhas) {
     usados[id] = true;
     var lojas = lojasDe_(l.equipe);
     out.push({ id: id, nome: completo, cargo: String(l.cargo || '').trim(), lojas: String(l.equipe || '').trim(),
-      setor: setorDasLojas_(lojas), responsavel: '', ativo: 'sim' });
+      setor: setorDoTexto_(l.equipe), responsavel: '', ativo: 'sim' });
   });
   return out;
 }
@@ -171,12 +188,13 @@ function lerFechamento_(m) {
     var iLoja = acharColuna_(cel, /^(loja|setor|equipe|filial|unidade|departamento|local|centro de custo)\b/);
     var pessoas = [], secao = '';
     var ehLojaTexto = function (v) { return /loja\s*0*\d+/i.test(String(v == null ? '' : v)); };
+    var ehSetorTexto = function (v) { var t = String(v == null ? '' : v).trim(); return t.length < 40 && setorPorNome_(t) !== '' && !/\d{3,}/.test(t); };
     for (var r = i + 1; r < m.length; r++) {
       var nome = String(m[r][iNome] == null ? '' : m[r][iNome]).trim();
       var cargo = String(m[r][iCargo] == null ? '' : m[r][iCargo]).trim();
       // linha de titulo de secao ("LOJA 07" sozinha, sem cargo): vale para as pessoas abaixo ate o proximo titulo
       if (!cargo) {
-        var tit = m[r].filter(function (v) { return ehLojaTexto(v); })[0];
+        var tit = m[r].filter(function (v) { return ehLojaTexto(v) || ehSetorTexto(v); })[0];
         if (tit !== undefined) secao = String(tit);
         else if (!nome && m[r].every(function (v) { return String(v == null ? '' : v).trim() === ''; })) { /* linha em branco: mantem a secao */ }
         continue;
@@ -186,18 +204,20 @@ function lerFechamento_(m) {
       if (iLoja >= 0) {
         var v = m[r][iLoja];
         var texto = (typeof v === 'number' || /^\d{1,2}$/.test(String(v).trim())) ? 'Loja ' + v : String(v == null ? '' : v).trim();
-        if (lojasDe_(texto).length) equipe = texto; else equipe = '';
+        if (lojasDe_(texto).length || setorPorNome_(texto)) equipe = texto; else equipe = '';
         var bruto = texto;
       }
       if (!equipe) { // 2) qualquer celula da linha com "Loja nn"; 3) titulo de secao acima; 4) o texto da coluna (ex.: Financeiro)
         for (var c = 0; c < m[r].length; c++) { if (c !== iNome && ehLojaTexto(m[r][c])) { equipe = String(m[r][c]); break; } }
+        if (!equipe) { for (var c2 = 0; c2 < m[r].length; c2++) { if (c2 !== iNome && c2 !== iCargo && ehSetorTexto(m[r][c2])) { equipe = String(m[r][c2]); break; } } }
         if (!equipe && secao) equipe = secao;
         if (!equipe && typeof bruto === 'string') equipe = bruto;
       }
       pessoas.push({ nome: nomeBonito_(nome), cargo: cargo, equipe: equipe });
     }
     if (!pessoas.length) continue;
-    return { ok: true, linhaCabecalho: i + 1, colunas: { nome: String(m[i][iNome]), cargo: String(m[i][iCargo]), loja: iLoja >= 0 ? String(m[i][iLoja]) : '(procurei "Loja nn" em cada linha)' }, pessoas: pessoas };
+    var valores = {}; pessoas.forEach(function (p) { var k = String(p.equipe || '(vazio)').toUpperCase().slice(0, 40); valores[k] = (valores[k] || 0) + 1; });
+    return { ok: true, valoresLoja: valores, linhaCabecalho: i + 1, colunas: { nome: String(m[i][iNome]), cargo: String(m[i][iCargo]), loja: iLoja >= 0 ? String(m[i][iLoja]) : '(procurei "Loja nn" em cada linha)' }, pessoas: pessoas };
   }
   return { ok: false, pessoas: [] };
 }
@@ -206,9 +226,9 @@ function lerFechamento_(m) {
 function resumoDoFechamento_(pessoas) {
   var porCargo = {}, porSetor = {}, semLoja = 0;
   pessoas.forEach(function (p) {
-    if (!lojasDe_(p.equipe).length) semLoja++;
+    if (setorDoTexto_(p.equipe) === SETOR_BASE) semLoja++;
     var c = p.cargo.toUpperCase(); porCargo[c] = (porCargo[c] || 0) + 1;
-    var s = setorDasLojas_(lojasDe_(p.equipe)); porSetor[s] = (porSetor[s] || 0) + 1;
+    var s = setorDoTexto_(p.equipe); porSetor[s] = (porSetor[s] || 0) + 1;
   });
   return { porCargo: porCargo, porSetor: porSetor, semLoja: semLoja };
 }
@@ -359,7 +379,7 @@ function htmlRelatorio_(pessoa, acomps, liderNome, logo, hoje, opcoes) {
 
 if (typeof module !== 'undefined') {
   module.exports = { DIAS_ALERTA: DIAS_ALERTA, SETOR_GESTAO: SETOR_GESTAO, SETOR_BASE: SETOR_BASE, hojeStr_: hojeStr_, diasEntre_: diasEntre_, dataBR_: dataBR_,
-    esc_: esc_, novoId_: novoId_, norm_: norm_, slug_: slug_, lojasDe_: lojasDe_, setorDasLojas_: setorDasLojas_, papelPeloCargo_: papelPeloCargo_, nomeBonito_: nomeBonito_, lerFechamento_: lerFechamento_, resumoDoFechamento_: resumoDoFechamento_,
+    esc_: esc_, novoId_: novoId_, norm_: norm_, slug_: slug_, lojasDe_: lojasDe_, setorDasLojas_: setorDasLojas_, setorPorNome_: setorPorNome_, setorDoTexto_: setorDoTexto_, papelPeloCargo_: papelPeloCargo_, nomeBonito_: nomeBonito_, lerFechamento_: lerFechamento_, resumoDoFechamento_: resumoDoFechamento_,
     colaboradoresDoFactorial_: colaboradoresDoFactorial_, mesclarLideres_: mesclarLideres_, equipeDe_: equipeDe_,
     validarAcomp_: validarAcomp_, ordenarAcomps_: ordenarAcomps_, acompsDaPessoa_: acompsDaPessoa_, contaIds_: contaIds_, ultimoDaPessoa_: ultimoDaPessoa_,
     statusPessoa_: statusPessoa_, nomesVisiveis_: nomesVisiveis_, podeVerPessoa_: podeVerPessoa_, painelGestor_: painelGestor_, htmlRelatorio_: htmlRelatorio_ };

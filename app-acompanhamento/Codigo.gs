@@ -152,7 +152,7 @@ function lerFechamentos_() {
   idsDoFechamento_().forEach(function (id) {
     var r;
     try { r = lerUmFechamento_(id); } catch (e) { diag.push({ id: id, erro: e.message }); return; }
-    diag.push({ id: id, ok: r.ok, aba: r.aba, abasVistas: r.abasVistas, linhaCabecalho: r.linhaCabecalho, colunas: r.colunas, pessoas: r.pessoas.length, resumo: resumoDoFechamento_(r.pessoas) });
+    diag.push({ id: id, ok: r.ok, aba: r.aba, abasVistas: r.abasVistas, linhaCabecalho: r.linhaCabecalho, colunas: r.colunas, pessoas: r.pessoas.length, resumo: resumoDoFechamento_(r.pessoas), valoresLoja: r.valoresLoja });
     r.pessoas.forEach(function (p) {
       var chave = slug_(p.nome);
       if (vistos[chave]) return;
@@ -207,6 +207,7 @@ function diagnosticarFechamento() {
     if (d.ok) {
       out.push('  Por cargo: ' + Object.keys(d.resumo.porCargo).sort().map(function (k) { return k + ' (' + d.resumo.porCargo[k] + ')'; }).join('; '));
       out.push('  Sem loja identificada: ' + d.resumo.semLoja + ' de ' + d.pessoas + ' (essas ficam em "Base (apoio)" ou "Gestão e RH")');
+      out.push('  Valores de loja/setor lidos: ' + Object.keys(d.valoresLoja || {}).sort().slice(0, 40).map(function (k) { return k + ' (' + d.valoresLoja[k] + ')'; }).join('; '));
       out.push('  Por setor: ' + Object.keys(d.resumo.porSetor).sort().map(function (k) { return k + ' (' + d.resumo.porSetor[k] + ')'; }).join('; '));
     }
   });
