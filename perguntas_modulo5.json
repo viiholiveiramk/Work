@@ -1,73 +1,73 @@
 [
   {
     "tipo": "multipla",
-    "texto": "Tem gente que reclama toda semana que \"não tem tempo\". Só que essa reclamação costuma ser o que aparece na superfície. O que o líder faz para resolver de verdade?",
+    "texto": "O líder pergunta: \"o que te motiva a estar aqui? Isso tem a ver com o seu sonho?\" Qual parte do CVV está sendo trabalhada?",
     "alts": [
-      "Tira tarefas dela para aliviar",
-      "Descobre quais são as prioridades dela",
-      "Pede mais um apoio para a loja",
-      "Mostra que todo mundo tem a mesma carga"
+      "Visão",
+      "Clareza",
+      "Vontade",
+      "Intenção"
     ],
     "certas": [
       "B"
     ],
-    "explica": "A reclamação é o sintoma. O líder busca a raiz real do problema: a pessoa tem clareza do que realmente importa? Está tentando fazer tudo sozinha? Quer mostrar que dá conta?"
+    "explica": "Clareza inclui a conexão com propósito: entender o que motiva a pessoa e como o que ela faz leva ao sonho dela e ao propósito da Tintomax. Visão é mostrar para onde podemos ir."
   },
   {
     "tipo": "multipla",
-    "texto": "Você pergunta \"e aí, tudo bem?\" e a pessoa responde \"tá tudo bem\" bem rapidinho, sem te olhar. Muita gente para por aí. O que ajuda o líder a entender o que está rolando de verdade?",
+    "texto": "Na postura do líder em Vontade, quase tudo parece boa ideia. Só uma dessas atitudes NÃO combina. Qual?",
     "alts": [
-      "Aceitar e passar para os resultados",
-      "Perguntar \"tem certeza?\"",
-      "Fazer mais perguntas, uma camada de cada vez",
-      "Perguntar para um colega se ele sabe de algo"
-    ],
-    "certas": [
-      "C"
-    ],
-    "explica": "A chave é nunca aceitar a primeira resposta como definitiva. É como descascar uma cebola: camada por camada, com curiosidade de verdade, e com a própria pessoa."
-  },
-  {
-    "tipo": "multipla",
-    "texto": "Tem pergunta que só rende um \"sim\" ou um \"não\", e a conversa morre ali. Outras fazem a pessoa pensar e achar a própria resposta. Qual dessas faz a pessoa pensar?",
-    "alts": [
-      "\"Você vai chegar no horário?\"",
-      "\"Você entendeu o que eu falei?\"",
-      "\"Você concorda que precisa melhorar?\"",
-      "\"O que te atrapalha a chegar no horário?\""
+      "Manter sigilo do que ela conta",
+      "Elogiar quando ela faz certo",
+      "Ser otimista e não desistir dela",
+      "Concordar que a culpa é da loja"
     ],
     "certas": [
       "D"
     ],
-    "explica": "A pergunta poderosa é aberta (o quê, como, por quê, quando), não dá a resposta pronta e leva a pessoa a chegar na dela."
+    "explica": "A postura do líder é ser otimista, não comprar as dores, responsabilizar (\"qual é a sua parte nisso?\"), elogiar, incentivar e manter sigilo. Concordar que a culpa é de fora é comprar a dor."
   },
   {
     "tipo": "multipla",
-    "texto": "Falar \"acho que você tá meio devagar\" é opinião, e a pessoa pode discordar. Para conversar sobre o desenvolvimento dela de um jeito mais justo, o que o líder leva para a conversa?",
+    "texto": "O líder quer entender por que a pessoa está chegando atrasada, sem julgar e sem já dar a resposta pronta. Qual pergunta ele faz?",
     "alts": [
-      "Números e fatos que dá para mostrar",
-      "A opinião dos colegas",
-      "Como ele mesmo fazia no cargo",
-      "Um exemplo de outra pessoa que melhorou"
+      "\"Você vai chegar no horário amanhã?\"",
+      "\"Você sabe que atrasar prejudica a equipe, né?\"",
+      "\"O que tem feito você chegar atrasada?\"",
+      "\"Por que você é sempre a última a chegar?\""
+    ],
+    "certas": [
+      "C"
+    ],
+    "explica": "A pergunta poderosa é aberta, não dá a resposta e não julga. A primeira é fechada, a segunda já conduz a resposta e a quarta, mesmo com \"por que\", já concluiu que a pessoa é sempre a última."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "O PZ da loja não melhora há 3 meses. O gestor quer chegar no que a pessoa precisa desenvolver. Qual é o caminho?",
+    "alts": [
+      "Mostra onde a loja perde e investiga a causa",
+      "Pede mais empenho da equipe",
+      "Manda ela fazer um treinamento",
+      "Compara com a loja que mais vende"
     ],
     "certas": [
       "A"
     ],
-    "explica": "Para falar de desenvolvimento de forma menos subjetiva e mais profissional, o líder traz fato, dado e indicador."
+    "explica": "Em necessidades de desenvolvimento, o líder traz fato, dado e indicador: mostra onde a loja perde e investiga a causa até chegar no que falta desenvolver (por exemplo, posicionamento)."
   },
   {
     "tipo": "multipla",
-    "texto": "O indicador caiu e a pessoa diz: \"foi culpa da escala\". O líder quer incentivar sem entrar na reclamação e sem deixar ela se livrar da responsabilidade. Qual pergunta ajuda?",
+    "texto": "A pessoa explicou que está mal e contou o motivo. O líder tem vontade de resolver tudo na hora. O que o módulo pede?",
     "alts": [
-      "\"Você acha que a escala foi injusta?\"",
-      "\"O que você fez (ou deixou de fazer) para isso acontecer?\"",
-      "\"Quem mais errou no turno?\"",
-      "\"Vamos ver como arrumar a escala?\""
+      "Dar a solução, pois tem experiência",
+      "Perguntar o que ela vai fazer para resolver",
+      "Dizer que resolve com a gestão",
+      "Mudar de assunto para não aprofundar"
     ],
     "certas": [
       "B"
     ],
-    "explica": "A postura do líder é ser otimista, não comprar as dores e responsabilizar: \"qual é a sua parte nisso?\", \"o que você fez ou deixou de fazer?\"."
+    "explica": "Depois de entender, o líder conduz para a ação: \"o que você vai fazer para resolver esse problema?\", \"qual direcionamento você quer seguir?\". Ele não resolve pela pessoa."
   },
   {
     "tipo": "multipla",
