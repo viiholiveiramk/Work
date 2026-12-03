@@ -128,4 +128,11 @@ t('pdf: dono e gestor podem; outro lider nao', () => {
   assert.throws(() => app.api_pdf('Leo Teste', '2', ana.id), /não tem acesso/);
 });
 
+t('projeto independente (fora da planilha) cria a propria planilha', () => {
+  const app = carregarApp(arqs, { independente: true });
+  const msg = app.prepararPlanilha();
+  assert.ok(msg.includes('docs.google.com'));
+  assert.deepEqual(Object.keys(app.ss.abas).sort(), ['Acompanhamentos', 'Lideres', 'Pessoas']);
+});
+
 console.log('\n' + ok + ' testes ok');

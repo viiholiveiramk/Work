@@ -18,6 +18,7 @@ function criarPlanilha() {
   };
   const ss = {
     getId: () => 'planilha-teste',
+    getUrl: () => 'https://docs.google.com/spreadsheets/d/planilha-teste',
     getSheetByName: (n) => abas[n] || null,
     insertSheet: (n) => (abas[n] = mk(n)),
     abas,
@@ -25,12 +26,12 @@ function criarPlanilha() {
   return ss;
 }
 
-function carregarApp(arquivos) {
+function carregarApp(arquivos, opcoes) {
   const ss = criarPlanilha();
   const props = {};
   const ctx = {
     console,
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ss, getUi: () => ({ createMenu: () => ({ addItem() { return this; }, addToUi() {} }) }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => (opcoes && opcoes.independente ? null : ss), openById: () => ss, create: () => ss, getUi: () => ({ createMenu: () => ({ addItem() { return this; }, addToUi() {} }) }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Utilities: { base64Encode: (b) => Buffer.from(b).toString('base64') },
@@ -38,6 +39,7 @@ function carregarApp(arquivos) {
       XFrameOptionsMode: { ALLOWALL: 'ALLOWALL' },
       createHtmlOutput: (html) => ({ html, getBlob: () => ({ getAs: () => ({ getBytes: () => Buffer.from('%PDF-FALSO ' + html.length) }) }) }),
     },
+    Logger: { log() {} },
     pdfGerados: [],
   };
   vm.createContext(ctx);

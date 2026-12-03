@@ -190,10 +190,15 @@ function onOpen() {
   try { SpreadsheetApp.getUi().createMenu('Acompanhamentos').addItem('Preparar planilha', 'prepararPlanilha').addToUi(); } catch (e) { /* fora da planilha */ }
 }
 
-// Rode uma vez: cria as abas e guarda qual e a planilha.
+// Rode uma vez: cria a planilha (se o projeto nao estiver dentro de uma), as abas, e guarda qual e a planilha.
 function prepararPlanilha() {
+  var props = PropertiesService.getScriptProperties();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  PropertiesService.getScriptProperties().setProperty('PLANILHA_ID', ss.getId());
+  if (!ss) {
+    var id = props.getProperty('PLANILHA_ID');
+    ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.create('Acompanhamentos Tintomax');
+  }
+  props.setProperty('PLANILHA_ID', ss.getId());
   Object.keys(ABAS).forEach(function (k) {
     var sh = ss.getSheetByName(ABAS[k]) || ss.insertSheet(ABAS[k]);
     if (sh.getLastRow() === 0) sh.appendRow(CAB[k]);
@@ -206,7 +211,9 @@ function prepararPlanilha() {
     sl.appendRow(['Exemplo (apague)', '0000', 'lider', 'Gestor Exemplo']);
     sl.appendRow(['Gestor Exemplo', '1111', 'gestor', '']);
   }
-  return 'Pronto. Preencha a aba Lideres (nome, pin, papel = lider, gestor ou rh, e o nome do gestor).';
+  var msg = 'Pronto. Planilha: ' + ss.getUrl() + ' - preencha a aba Lideres (nome, pin, papel = lider, gestor ou rh, e o nome do gestor).';
+  Logger.log(msg);
+  return msg;
 }
 
 function planilha_() {
