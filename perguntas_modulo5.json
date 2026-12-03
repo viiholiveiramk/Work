@@ -1,100 +1,100 @@
 [
   {
     "tipo": "multipla",
-    "texto": "O apoio reclama toda semana que não tem tempo. No acompanhamento, o que o líder faz?",
+    "texto": "Tem gente que reclama toda semana que \"não tem tempo\". Só que essa reclamação costuma ser o que aparece na superfície. O que o líder precisa descobrir para resolver de verdade?",
     "alts": [
-      "Diz que ele precisa se organizar",
-      "Pergunta quais são as prioridades dele",
-      "Pede mais um apoio para a loja",
-      "Tira tarefas dele"
+      "Quantas horas a pessoa trabalha",
+      "A causa por trás da reclamação",
+      "Quem mais está reclamando",
+      "Se a pessoa gosta do trabalho"
     ],
     "certas": [
       "B"
     ],
-    "explica": "Clareza busca a raiz real do problema, e não o sintoma. Aqui, o líder investiga: ele tem clareza do que realmente importa? Está tentando fazer tudo sozinho? Quer mostrar que dá conta?"
+    "explica": "A reclamação é o sintoma. O líder busca a raiz real do problema: a pessoa tem clareza do que realmente importa? Está tentando fazer tudo sozinha? Quer mostrar que dá conta?"
   },
   {
     "tipo": "multipla",
-    "texto": "Segundo o módulo, o que é o problema raiz?",
+    "texto": "Você pergunta \"e aí, tudo bem?\" e a pessoa responde \"tá tudo bem\" bem rapidinho, sem te olhar. Muita gente para por aí. O que ajuda o líder a entender o que está rolando de verdade?",
     "alts": [
-      "O problema que mais pesa no indicador",
-      "O primeiro problema que a pessoa cita",
-      "O problema mais grave da loja",
-      "A causa real, e não o sintoma"
-    ],
-    "certas": [
-      "D"
-    ],
-    "explica": "Problema raiz é a raiz real do que a pessoa enfrenta. O que aparece primeiro costuma ser só o sintoma."
-  },
-  {
-    "tipo": "multipla",
-    "texto": "Qual característica define uma pergunta poderosa?",
-    "alts": [
-      "Ser fechada para a pessoa responder rápido",
-      "Começar sempre com \"por que\"",
-      "Levar a pessoa a chegar na própria resposta",
-      "Dar a resposta em forma de pergunta"
+      "Aceitar e seguir a conversa",
+      "Insistir até ela confessar",
+      "Fazer mais perguntas, uma camada de cada vez",
+      "Perguntar para os colegas dela"
     ],
     "certas": [
       "C"
     ],
-    "explica": "A pergunta poderosa não dá a resposta: ela conduz a pessoa a chegar na dela. Costuma ser aberta e investigativa (por que, como, quando, o que), mas começar com \"por que\" não basta."
+    "explica": "A chave é nunca aceitar a primeira resposta como definitiva. É como descascar uma cebola: camada por camada, com curiosidade de verdade."
   },
   {
     "tipo": "multipla",
-    "texto": "Na abertura do acompanhamento, a pessoa responde \"tá tudo bem\". O que o líder faz?",
+    "texto": "Tem pergunta que só rende um \"sim\" ou um \"não\", e a conversa morre ali. Outras fazem a pessoa pensar e achar a própria resposta. Qual dessas faz a pessoa pensar?",
     "alts": [
-      "Descasca a resposta com novas perguntas",
-      "Aceita e segue para os resultados",
-      "Pergunta \"você tem certeza?\"",
-      "Anota e retoma no próximo encontro"
+      "\"Você vai chegar no horário?\"",
+      "\"Você entendeu o que eu falei?\"",
+      "\"Você concorda que precisa melhorar?\"",
+      "\"O que te atrapalha a chegar no horário?\""
+    ],
+    "certas": [
+      "D"
+    ],
+    "explica": "A pergunta poderosa é aberta (o quê, como, por quê, quando), não dá a resposta pronta e leva a pessoa a chegar na dela."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "Falar \"acho que você tá meio devagar\" é opinião, e a pessoa pode discordar. Para conversar sobre o desenvolvimento dela de um jeito mais justo, o que o líder leva para a conversa?",
+    "alts": [
+      "Números e fatos que dá para mostrar",
+      "A opinião dos colegas",
+      "Como ele mesmo fazia no cargo",
+      "Um exemplo de outra pessoa"
     ],
     "certas": [
       "A"
     ],
-    "explica": "A chave está em nunca aceitar a primeira resposta como definitiva. É como descascar uma cebola: camada por camada, com curiosidade genuína."
+    "explica": "Para falar de desenvolvimento de forma menos subjetiva e mais profissional, o líder traz fato, dado e indicador."
   },
   {
     "tipo": "multipla",
-    "texto": "O que o líder leva para falar de desenvolvimento sem ser subjetivo?",
+    "texto": "O indicador caiu e a pessoa diz: \"foi culpa da escala\". O líder quer incentivar sem entrar na reclamação e sem deixar ela se livrar da responsabilidade. Qual pergunta ajuda?",
     "alts": [
-      "A opinião da equipe sobre a pessoa",
-      "Fato, dado e indicador",
-      "A comparação com outra pessoa",
-      "A experiência dele no cargo"
+      "\"Então vamos mudar a escala?\"",
+      "\"O que você fez (ou deixou de fazer) pra isso acontecer?\"",
+      "\"Quem mais errou no turno?\"",
+      "\"Quanto falta pra bater a meta?\""
     ],
     "certas": [
       "B"
-    ],
-    "explica": "Nas necessidades de desenvolvimento, o líder traz fato, dado e indicador para ser menos subjetivo e mais profissional."
-  },
-  {
-    "tipo": "multipla",
-    "texto": "A pessoa não bateu o indicador e culpa a escala. Que pergunta combina com a postura de Vontade?",
-    "alts": [
-      "\"Você precisa de uma escala melhor?\"",
-      "\"Quem mais da equipe errou?\"",
-      "\"Quanto falta para bater a meta?\"",
-      "\"O que você fez ou deixou de fazer para isso acontecer?\""
-    ],
-    "certas": [
-      "D"
     ],
     "explica": "A postura do líder é ser otimista, não comprar as dores e responsabilizar: \"qual é a sua parte nisso?\", \"o que você fez ou deixou de fazer?\"."
   },
   {
     "tipo": "multipla",
-    "texto": "Chegou o dia combinado e a pessoa não fez. O que a persistência pede do líder?",
+    "texto": "Vocês combinaram um prazo, o dia chegou e a pessoa não entregou. Ser constante é não deixar o combinado morrer. O que o líder faz?",
     "alts": [
-      "Cobrar e remarcar para a mesma semana",
-      "Dar um prazo maior para a pessoa",
-      "Esperar a pessoa procurar o líder",
-      "Trocar por uma tarefa mais fácil"
+      "Deixa pra lá e vê no próximo mês",
+      "Dá mais um mês de prazo",
+      "Passa a tarefa pra outra pessoa",
+      "Cobra e marca de novo na mesma semana"
+    ],
+    "certas": [
+      "D"
+    ],
+    "explica": "Persistência é ser fiel à agenda e honrar o combinado: chegou o dia, o líder cobra. Se a pessoa não pôde, avisa antes e remarca para a mesma semana."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "Num acompanhamento, o líder conversa sobre onde a pessoa pode chegar, quais são os próximos passos e o que ela precisa aprender pra chegar lá. Qual parte do CVV é essa?",
+    "alts": [
+      "Visão",
+      "Clareza",
+      "Vontade",
+      "Planejamento"
     ],
     "certas": [
       "A"
     ],
-    "explica": "Persistência é ser fiel à agenda e honrar o combinado: chegou o dia, o líder cobra. Se a pessoa não pode, avisa antes e remarca para a mesma semana."
+    "explica": "Visão é enxergar além do agora e mostrar para onde queremos ir: caminhos possíveis, próximos passos e o que a pessoa precisa desenvolver."
   }
 ]
