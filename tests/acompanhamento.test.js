@@ -119,12 +119,12 @@ function appPronto(opcoes) {
 }
 const pinDe = (app, nome) => app.ler_('lideres').find((l) => l.nome === nome).pin;
 
-t('preparar planilha: cria abas, traz colaboradores e responsaveis com PIN', () => {
+t('preparar planilha: cria abas, traz colaboradores e responsaveis (sem PIN)', () => {
   const app = appPronto();
   assert.deepEqual(Object.keys(app.ss.abas).sort(), ['Acompanhamentos', 'Colaboradores', 'Lideres']);
   assert.equal(app.ler_('colabs').length, 7); // 11 linhas menos desligado, DP e perfil sem uso... ver fixture
   assert.equal(app.ler_('lideres').length, 4);
-  assert.ok(app.ler_('lideres').every((l) => /^\d{4}$/.test(String(l.pin))));
+  assert.ok(app.ler_('lideres').every((l) => String(l.pin) === ''), 'ninguem tem PIN por padrao');
 });
 
 t('tela de entrada: setores com os responsaveis (sem PIN)', () => {
@@ -135,21 +135,33 @@ t('tela de entrada: setores com os responsaveis (sem PIN)', () => {
   assert.ok(!JSON.stringify(s).includes('Gestão e RH') && !JSON.stringify(s).includes('Base (apoio)'));
 });
 
-t('atualizar de novo mantem PIN e o responsavel digitado a mao', () => {
+t('sem PIN: entra so com o nome; PIN so e exigido de quem tem PIN na planilha', () => {
   const app = appPronto();
-  const pin = pinDe(app, 'Lia Supervisora Teste');
+  assert.equal(app.api_login('Lia Supervisora Teste', '').papel, 'lider');
+  assert.equal(app.api_dados('Lia Supervisora Teste', '').pessoas.length, 2);
+  assert.throws(() => app.api_login('Pessoa Que Nao Existe', ''), /não encontrado/);
+  const gil = app.ler_('lideres').find((l) => l.nome === 'Gil Gestor Teste');
+  app.atualizarCampo_('lideres', gil._linha, 'pin', '4321');
+  assert.throws(() => app.api_painel('Gil Gestor Teste', ''), /pede o PIN/);
+  assert.throws(() => app.api_painel('Gil Gestor Teste', '0000'), /PIN incorreto/);
+  assert.equal(app.api_painel('Gil Gestor Teste', '4321').totais.lideres, 3);
   const linha = app.ler_('colabs').find((c) => c.nome === 'Cris Caixa Teste')._linha;
   app.atualizarCampo_('colabs', linha, 'responsavel', 'Lia Supervisora Teste');
   app.atualizarColaboradores();
-  assert.equal(pinDe(app, 'Lia Supervisora Teste'), pin);
+  assert.equal(String(app.ler_('lideres').find((l) => l.nome === 'Gil Gestor Teste').pin), '4321');
   assert.equal(app.ler_('colabs').find((c) => c.nome === 'Cris Caixa Teste').responsavel, 'Lia Supervisora Teste');
 });
 
-t('login: PIN errado nao entra; certo entra', () => {
+t('migracao: PINs gerados pela versao antiga sao limpos uma unica vez', () => {
   const app = appPronto();
-  assert.throws(() => app.api_login('Lia Supervisora Teste', '0'), /incorreto/);
-  assert.throws(() => app.api_login('Lia Supervisora Teste', ''), /incorreto/);
-  assert.equal(app.api_login('Lia Supervisora Teste', pinDe(app, 'Lia Supervisora Teste')).papel, 'lider');
+  const lia = app.ler_('lideres').find((l) => l.nome === 'Lia Supervisora Teste');
+  app.PropertiesService.getScriptProperties().setProperty('PINS_REMOVIDOS', '');
+  app.atualizarCampo_('lideres', lia._linha, 'pin', '1111');
+  app.atualizarColaboradores();
+  assert.equal(String(app.ler_('lideres').find((l) => l.nome === 'Lia Supervisora Teste').pin), '');
+  app.atualizarCampo_('lideres', lia._linha, 'pin', '2222');
+  app.atualizarColaboradores();
+  assert.equal(String(app.ler_('lideres').find((l) => l.nome === 'Lia Supervisora Teste').pin), '2222');
 });
 
 t('fluxo: escolhe colaborador da equipe, 2 acompanhamentos, resultado anterior vai para a linha certa', () => {

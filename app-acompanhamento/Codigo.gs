@@ -49,7 +49,7 @@ function prepararPlanilha() {
   var msg = 'Planilha: ' + ss.getUrl();
   try {
     var r = atualizarColaboradores();
-    msg += ' | Fonte: ' + r.fonte + ' | Colaboradores: ' + r.colaboradores + ' | Responsáveis: ' + r.lideres + ' (veja a aba Lideres: PIN, papel e gestor).';
+    msg += ' | Fonte: ' + r.fonte + ' | Colaboradores: ' + r.colaboradores + ' | Responsáveis: ' + r.lideres + ' (veja a aba Lideres: papel e gestor; PIN é opcional).';
   } catch (e) {
     msg += ' | Não consegui ler os colaboradores: ' + e.message;
   }
@@ -175,8 +175,6 @@ function lerFactorial_() {
   });
 }
 
-function gerarPin_() { return String(1000 + Math.floor(Math.random() * 9000)); }
-
 // Traz as pessoas do fechamento (ultima aba) e monta a lista de responsaveis. Roda sozinho todo dia, e pode rodar quando quiser:
 // PIN, papel e gestor que voce editou na aba Lideres, e o "responsavel" que voce preencheu na aba Colaboradores, ficam.
 function atualizarColaboradores() {
@@ -188,10 +186,13 @@ function atualizarColaboradores() {
   var antigos = {};
   ler_('colabs').forEach(function (c) { antigos[c.id] = c; });
   novos.forEach(function (c) { if (antigos[c.id]) c.responsavel = antigos[c.id].responsavel || ''; });
-  var pins = {}, existentes = ler_('lideres');
-  existentes.forEach(function (l) { pins[String(l.pin)] = true; });
-  var gerar = function () { var p; do { p = gerarPin_(); } while (pins[p]); pins[p] = true; return p; };
-  var lideres = mesclarLideres_(existentes, novos, gerar);
+  var existentes = ler_('lideres');
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('PINS_REMOVIDOS')) { // o acesso agora e sem PIN: limpa os PINs que a versao antiga gerou (so uma vez)
+    existentes.forEach(function (l) { l.pin = ''; });
+    props.setProperty('PINS_REMOVIDOS', '1');
+  }
+  var lideres = mesclarLideres_(existentes, novos, function () { return ''; }); // sem PIN por padrao; quem tiver PIN na planilha continua com ele
   escreverAba_('colabs', novos);
   escreverAba_('lideres', lideres);
   return { colaboradores: novos.length, lideres: lideres.length, fonte: fonte };
@@ -286,10 +287,13 @@ function registrarDocumento_(acompId) {
 
 // ---------- acesso (nome + PIN) ----------
 function autenticar_(nome, pin) {
-  var achou = ler_('lideres').filter(function (l) {
-    return String(l.nome).trim() === String(nome).trim() && String(l.pin).trim() === String(pin).trim() && String(pin).trim() !== '';
-  })[0];
-  if (!achou) throw new Error('Nome ou PIN incorreto.');
+  var achou = ler_('lideres').filter(function (l) { return String(l.nome).trim() === String(nome).trim(); })[0];
+  if (!achou) throw new Error('Responsável não encontrado.');
+  var pinDaLinha = String(achou.pin == null ? '' : achou.pin).trim();
+  if (pinDaLinha) { // so pede PIN de quem tem PIN na planilha
+    if (!String(pin || '').trim()) throw new Error('Esse acesso pede o PIN. Digite o seu PIN.');
+    if (pinDaLinha !== String(pin).trim()) throw new Error('PIN incorreto.');
+  }
   return { nome: String(achou.nome).trim(), papel: String(achou.papel || 'lider').toLowerCase().trim(), gestor: achou.gestor, setor: achou.setor, lojas: achou.lojas };
 }
 
@@ -298,7 +302,7 @@ function ehGestor_(u) { return u.papel === 'gestor' || u.papel === 'rh'; }
 function equipeDoUsuario_(u) { return equipeDe_(u, ler_('colabs')); }
 
 // ---------- funcoes chamadas pelo site ----------
-// Para a tela de entrada: setores e, em cada um, os responsaveis (so nomes, sem PIN).
+// Para a tela de entrada: setores e, em cada um, os responsaveis (so nomes).
 function api_setores() {
   var mapa = {};
   ler_('lideres').forEach(function (l) {

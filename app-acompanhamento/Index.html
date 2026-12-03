@@ -77,7 +77,7 @@ function telaLogin(setores){
     '<h1>Acompanhamentos</h1>' +
     '<label>1. Setor</label><select id="lset"><option value="">Escolha…</option>' + setores.map(function(s){return '<option>'+E(s.setor)+'</option>';}).join('') + '</select>' +
     '<label>2. Responsável (você)</label><select id="lnome" disabled><option value="">Escolha o setor primeiro…</option></select>' +
-    '<label>3. Seu PIN</label><input type="password" id="lpin" inputmode="numeric" autocomplete="off">' +
+    '<div id="lpinbox" style="display:none"><label>3. Seu PIN</label><input type="password" id="lpin" inputmode="numeric" autocomplete="off"></div>' +
     '<div id="lmsg"></div><p><button class="btn" id="lentrar">Entrar</button></p>';
   $('lset').onchange = function(){
     var s = setores.filter(function(x){ return x.setor===$('lset').value; })[0];
@@ -89,15 +89,25 @@ function telaLogin(setores){
 }
 function entrar(){
   var n = $('lnome').value, p = $('lpin').value;
-  if(!n || !p){ $('lmsg').innerHTML = '<div class="msg er">Escolha o setor, o seu nome e digite o PIN.</div>'; return; }
+  if(!n){ $('lmsg').innerHTML = '<div class="msg er">Escolha o setor e o seu nome.</div>'; return; }
   $('lentrar').disabled = true;
   api('api_login', n, p).then(function(u){
     S.nome = u.nome; S.pin = p; S.papel = u.papel; $('sair').style.display = '';
     return carregar().then(function(){ S.tela='novo'; render(); });
-  }).catch(function(e){ $('lentrar').disabled = false; $('lmsg').innerHTML = '<div class="msg er">'+E(e.message)+'</div>'; });
+  }).catch(function(e){
+    $('lentrar').disabled = false;
+    if(/PIN/.test(e.message)) $('lpinbox').style.display = ''; // so quem tem PIN na planilha ve o campo
+    $('lmsg').innerHTML = '<div class="msg er">'+E(e.message)+'</div>';
+  });
 }
 $('sair').onclick = function(){ location.reload(); };
 
+function voltarAoInicio(msg){
+  S.nome=''; S.pin=''; S.papel=''; S.dados=null; S.painel=null; S.tela='novo'; S.pessoaSel=''; S.fotos=[]; S.msg=''; S.erro=''; S.abertas={}; S.lideresAbertos={};
+  $('sair').style.display = 'none';
+  telaLogin(S.setores);
+  $('lmsg').innerHTML = '<div class="msg ok">'+E(msg)+'</div>';
+}
 function carregar(){
   return api('api_dados', S.nome, S.pin).then(function(d){ S.dados = d; });
 }
@@ -105,12 +115,12 @@ function carregar(){
 /* ---------- tela principal ---------- */
 function ehGestor(){ return S.papel==='gestor' || S.papel==='rh'; }
 function render(){
-  var tabs = '<div class="tabs">' +
+  if(S.tela==='pessoas') S.tela = 'novo';
+  var tabs = ehGestor() ? '<div class="tabs">' +
     '<button class="tab '+(S.tela==='novo'?'on':'')+'" data-t="novo">Novo acompanhamento</button>' +
-    '<button class="tab '+(S.tela==='pessoas'?'on':'')+'" data-t="pessoas">Minha equipe</button>' +
-    (ehGestor() ? '<button class="tab '+(S.tela==='painel'?'on':'')+'" data-t="painel">Painel do gestor</button>' : '') + '</div>';
+    '<button class="tab '+(S.tela==='painel'?'on':'')+'" data-t="painel">Painel do gestor</button></div>' : '';
   var msgs = (S.msg?'<div class="msg ok">'+E(S.msg)+'</div>':'') + (S.erro?'<div class="msg er">'+E(S.erro)+'</div>':'');
-  var corpo = S.tela==='novo' ? htmlNovo() : (S.tela==='painel' ? htmlPainel() : htmlPessoas());
+  var corpo = S.tela==='painel' ? htmlPainel() : htmlNovo();
   $('app').innerHTML = '<h1>Olá, '+E(S.nome.split(' ')[0])+'</h1>' + tabs + msgs + corpo;
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){
     b.onclick = function(){
@@ -162,7 +172,7 @@ function htmlNovo(){
     '<div class="chk"><input type="checkbox" id="fg"><label for="fg" style="margin:0">Gravei a conversa</label></div>' +
     '<div id="fres" style="display:none"><label>Resumo da gravação <small>(cole aqui o resumo)</small></label><textarea id="fr"></textarea></div>' +
     '<label>Missão de campo <small>(o que a pessoa vai fazer nos próximos 15 dias; ou deixe na foto)</small></label><textarea id="fm"></textarea>' +
-    '<p><button class="btn" id="fsalvar">Salvar acompanhamento</button></p>';
+    '<p><button class="btn" id="fsalvar">Salvar e gerar PDF</button></p>';
 }
 function mostrarAnterior(){
   var id = $('fp').value, u = S.dados.ultimas[id], el = $('fant');
@@ -263,7 +273,15 @@ function ligar(){
         fotos: S.fotos.map(function(u){ return u.split(',')[1]; }) };
       var pid = a.pessoaId;
       api('api_salvarAcomp', S.nome, S.pin, a)
-        .then(function(r){ S.pessoaSel=''; S.fotos=[]; S.tela='pessoas'; aviso(true,'Acompanhamento salvo ('+r.total+'º deste colaborador). Em “Minha equipe”, toque em “Gerar PDF” para baixar o relatório.'); return carregar(); }).then(render)
+        .then(function(r){ // salvou: baixa o PDF deste acompanhamento
+          return api('api_documento', S.nome, S.pin, r.id).catch(function(e){ return { erro: e.message }; });
+        })
+        .then(function(doc){ // e volta para o comeco (escolher setor e nome), sem guardar nada na tela
+          var gerou = doc && doc.base64;
+          if(gerou) baixar(doc.base64, doc.nome);
+          voltarAoInicio(gerou ? 'Acompanhamento salvo e PDF baixado. Para fazer outro, escolha o setor e o seu nome.'
+            : 'Acompanhamento salvo, mas o PDF não gerou agora. O gestor já tem o registro. Para fazer outro, escolha o setor e o seu nome.');
+        })
         .catch(function(e){ b.disabled=false; S.pessoaSel=pid; aviso(false,e.message); var f=a; render(); restaurar(f); });
     };
   }
