@@ -60,11 +60,10 @@ Os setores vêm da **loja** de cada responsável. Se quase todo mundo aparecer e
 - **gestor**: o painel (acompanhamentos no mês, atrasados há mais de 15 dias, nunca acompanhados) dos líderes dele, e o PDF de cada pessoa.
 - **rh**: o painel de todos.
 
-## PIN (opcional)
-- Por padrão **ninguém tem PIN**: o responsável escolhe setor e nome e entra.
-- Se quiser proteger alguém (recomendo gestores e RH, que veem o painel e os documentos de várias pessoas), escreva um PIN na coluna `pin` da aba **Lideres**, na linha dessa pessoa. Só quem tem PIN passa a precisar dele, e o campo de PIN aparece na tela de entrada quando é preciso. As atualizações automáticas **não apagam** o PIN que você colocou.
-- **Atenção:** sem PIN, qualquer pessoa que tenha o link entra como qualquer responsável e vê a equipe dele, os documentos e as fotos. Mande o link só para quem precisa e não publique em grupo aberto.
-- Se o app foi instalado antes com PINs gerados automaticamente, eles são **apagados uma única vez** na próxima atualização.
+## PIN: não existe
+- O app **não usa PIN**. O responsável escolhe o setor e o nome e entra. Mesmo que a coluna `pin` da aba Lideres tenha números guardados de versões antigas, eles são **ignorados**.
+- **Atenção:** sem PIN, qualquer pessoa que tenha o link entra como qualquer responsável e vê a equipe dele, os documentos e as fotos. Mande o link só para quem precisa.
+- Se um dia quiser proteger o gestor e o RH: crie a propriedade de script `PIN_ATIVO` = `1` (Configurações do projeto → Propriedades do script) e escreva um PIN na coluna `pin` das pessoas que você quer proteger. Só elas passam a precisar.
 
 ## Cuidados
 - O link do site é aberto. **Não coloque** no resumo da gravação dados de saúde, família ou outros assuntos sensíveis da pessoa: escreva só o que ajuda no acompanhamento.

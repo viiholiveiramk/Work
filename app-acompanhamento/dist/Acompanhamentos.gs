@@ -729,8 +729,10 @@ function salvarPdf_(liderNome, nomeArquivo, base64) {
 function autenticar_(nome, pin) {
   var achou = ler_('lideres').filter(function (l) { return String(l.nome).trim() === String(nome).trim(); })[0];
   if (!achou) throw new Error('Responsável não encontrado.');
+  // O app NAO usa PIN. So se voce ligar de proposito (propriedade de script PIN_ATIVO = 1) e so para quem tem PIN na planilha.
+  var pinAtivo = PropertiesService.getScriptProperties().getProperty('PIN_ATIVO') === '1';
   var pinDaLinha = String(achou.pin == null ? '' : achou.pin).trim();
-  if (pinDaLinha) { // so pede PIN de quem tem PIN na planilha
+  if (pinAtivo && pinDaLinha) {
     if (!String(pin || '').trim()) throw new Error('Esse acesso pede o PIN. Digite o seu PIN.');
     if (pinDaLinha !== String(pin).trim()) throw new Error('PIN incorreto.');
   }

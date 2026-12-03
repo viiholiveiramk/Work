@@ -135,13 +135,15 @@ t('tela de entrada: setores com os responsaveis (sem PIN)', () => {
   assert.ok(!JSON.stringify(s).includes('Gestão e RH') && !JSON.stringify(s).includes('Base (apoio)'));
 });
 
-t('sem PIN: entra so com o nome; PIN so e exigido de quem tem PIN na planilha', () => {
+t('sem PIN: entra so com o nome, mesmo com PIN guardado na planilha; PIN so vale se ligado (PIN_ATIVO)', () => {
   const app = appPronto();
   assert.equal(app.api_login('Lia Supervisora Teste', '').papel, 'lider');
   assert.equal(app.api_dados('Lia Supervisora Teste', '').pessoas.length, 2);
   assert.throws(() => app.api_login('Pessoa Que Nao Existe', ''), /não encontrado/);
   const gil = app.ler_('lideres').find((l) => l.nome === 'Gil Gestor Teste');
   app.atualizarCampo_('lideres', gil._linha, 'pin', '4321');
+  assert.equal(app.api_painel('Gil Gestor Teste', '').totais.lideres, 3); // PIN guardado, mas o app nao usa
+  app.PropertiesService.getScriptProperties().setProperty('PIN_ATIVO', '1'); // so agora o PIN vale
   assert.throws(() => app.api_painel('Gil Gestor Teste', ''), /pede o PIN/);
   assert.throws(() => app.api_painel('Gil Gestor Teste', '0000'), /PIN incorreto/);
   assert.equal(app.api_painel('Gil Gestor Teste', '4321').totais.lideres, 3);
