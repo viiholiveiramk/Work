@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acompanhamentos Tintomax</title>
+<style>
+:root{--azul:#133A83;--lar:#EC6A0B;--cinza:#EEEEEE;--ok:#2e7d32;--alerta:#EC6A0B;--txt:#133A83}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--txt);background:#fff}
+header{background:var(--cinza);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header img{height:30px}
+.sair{background:none;border:none;color:var(--azul);font-size:13px;text-decoration:underline;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-family:Georgia,serif;font-weight:normal;color:var(--lar);font-size:24px;margin:4px 0 12px}
+h2{font-size:16px;margin:0 0 8px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tab{flex:1;min-width:110px;padding:10px 8px;border-radius:8px;border:1.5px solid var(--azul);background:#fff;color:var(--azul);font-weight:bold;font-size:14px;cursor:pointer}
+.tab.on{background:var(--azul);color:#fff}
+label{display:block;font-size:13px;font-weight:bold;margin:12px 0 4px}
+label small{font-weight:normal;color:#556}
+input[type=text],input[type=date],input[type=password],select,textarea{width:100%;padding:10px;border:1.5px solid #9aa5b8;border-radius:8px;font-size:15px;color:var(--txt);font-family:inherit;background:#fff}
+textarea{min-height:92px;resize:vertical}
+.btn{display:inline-block;padding:11px 16px;border-radius:8px;border:none;background:var(--lar);color:#fff;font-weight:bold;font-size:15px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--azul);border:1.5px solid var(--azul)}
+.btn.peq{padding:7px 11px;font-size:13px}
+.btn[disabled]{opacity:.5}
+.card{background:var(--cinza);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.nome{font-weight:bold;font-size:16px}
+.sub{font-size:13px;color:#445}
+.chip{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:bold;color:#fff}
+.chip.em{background:var(--ok)}.chip.at{background:var(--alerta)}.chip.nu{background:#778}
+.msg{padding:10px 12px;border-radius:8px;margin:10px 0;font-size:14px}
+.msg.ok{background:#e6f4ea;color:#1b5e20}.msg.er{background:#fdecea;color:#b71c1c}
+.aviso{background:#fff;border:1.5px solid var(--lar);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.kpi{background:var(--cinza);border-radius:10px;padding:10px;text-align:center}
+.kpi .v{font-size:26px;font-weight:bold}.kpi .t{font-size:12px;color:#445}
+.kpi.al .v{color:var(--alerta)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--azul);color:#fff;text-align:left;padding:6px 8px}
+td{padding:6px 8px;border-bottom:1px solid #d5d9e2;vertical-align:top}
+.hist{margin-top:8px;border-top:1px dashed #9aa5b8;padding-top:6px;font-size:13px}
+.hist div{margin-bottom:4px}
+.vazio{color:#778;font-size:14px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:bold;font-size:14px}
+.chk input{width:20px;height:20px}
+@media(max-width:520px){h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header><img src="__LOGO__" alt="Tintomax"><button class="sair" id="sair" style="display:none">sair</button></header>
+<main id="app">Carregando…</main>
+
+<script>
+var S = { nome: '', pin: '', papel: '', dados: null, painel: null, tela: 'pessoas', msg: '', erro: '', abertas: {}, lideresAbertos: {}, pessoaSel: '', novaPessoa: false, ocupado: false };
+
+function E(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function BR(s){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m? m[3]+'/'+m[2]+'/'+m[1] : (s||''); }
+function api(fn){
+  var args = Array.prototype.slice.call(arguments,1);
+  return new Promise(function(ok, err){
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){ err(new Error(e && e.message ? e.message : String(e))); });
+    r[fn].apply(r, args);
+  });
+}
+function $(id){ return document.getElementById(id); }
+function aviso(ok, texto){ S.msg = ok ? texto : ''; S.erro = ok ? '' : texto; }
+
+/* ---------- login ---------- */
+function telaLogin(nomes){
+  $('app').innerHTML =
+    '<h1>Acompanhamentos</h1>' +
+    '<label>Seu nome</label><select id="lnome"><option value="">Escolha…</option>' + nomes.map(function(n){return '<option>'+E(n)+'</option>';}).join('') + '</select>' +
+    '<label>Seu PIN</label><input type="password" id="lpin" inputmode="numeric" autocomplete="off">' +
+    '<div id="lmsg"></div><p><button class="btn" id="lentrar">Entrar</button></p>';
+  $('lentrar').onclick = entrar;
+  $('lpin').onkeydown = function(e){ if(e.key==='Enter') entrar(); };
+}
+function entrar(){
+  var n = $('lnome').value, p = $('lpin').value;
+  if(!n || !p){ $('lmsg').innerHTML = '<div class="msg er">Escolha seu nome e digite o PIN.</div>'; return; }
+  $('lentrar').disabled = true;
+  api('api_login', n, p).then(function(u){
+    S.nome = u.nome; S.pin = p; S.papel = u.papel; $('sair').style.display = '';
+    return carregar().then(function(){ S.tela='pessoas'; render(); });
+  }).catch(function(e){ $('lentrar').disabled = false; $('lmsg').innerHTML = '<div class="msg er">'+E(e.message)+'</div>'; });
+}
+$('sair').onclick = function(){ location.reload(); };
+
+function carregar(){
+  return api('api_dados', S.nome, S.pin).then(function(d){ S.dados = d; });
+}
+
+/* ---------- tela principal ---------- */
+function ehGestor(){ return S.papel==='gestor' || S.papel==='rh'; }
+function render(){
+  var tabs = '<div class="tabs">' +
+    '<button class="tab '+(S.tela==='pessoas'?'on':'')+'" data-t="pessoas">Minhas pessoas</button>' +
+    '<button class="tab '+(S.tela==='novo'?'on':'')+'" data-t="novo">Novo acompanhamento</button>' +
+    (ehGestor() ? '<button class="tab '+(S.tela==='painel'?'on':'')+'" data-t="painel">Painel do gestor</button>' : '') + '</div>';
+  var msgs = (S.msg?'<div class="msg ok">'+E(S.msg)+'</div>':'') + (S.erro?'<div class="msg er">'+E(S.erro)+'</div>':'');
+  var corpo = S.tela==='novo' ? htmlNovo() : (S.tela==='painel' ? htmlPainel() : htmlPessoas());
+  $('app').innerHTML = '<h1>Olá, '+E(S.nome.split(' ')[0])+'</h1>' + tabs + msgs + corpo;
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){
+    b.onclick = function(){
+      S.msg=''; S.erro=''; S.tela = b.getAttribute('data-t');
+      if(S.tela==='painel'){ carregarPainel(); } else { render(); }
+    };
+  });
+  ligar();
+}
+
+function chipStatus(p){
+  if(p.status==='nunca') return '<span class="chip nu">ainda não</span>';
+  if(p.status==='atrasado') return '<span class="chip at">atrasado ('+p.dias+' dias)</span>';
+  return '<span class="chip em">em dia</span>';
+}
+
+/* ---------- minhas pessoas ---------- */
+function htmlPessoas(){
+  var d = S.dados, h = '';
+  h += '<p><button class="btn sec peq" id="addp">＋ Nova pessoa</button></p>';
+  if(S.novaPessoa){
+    h += '<div class="card"><h2>Nova pessoa</h2><label>Nome</label><input type="text" id="pn">' +
+      '<label>Loja</label><input type="text" id="pl"><label>Cargo <small>(opcional)</small></label><input type="text" id="pc">' +
+      '<p><button class="btn peq" id="psalvar">Salvar</button> <button class="btn sec peq" id="pcancel">Cancelar</button></p></div>';
+  }
+  if(!d.pessoas.length) h += '<p class="vazio">Você ainda não cadastrou ninguém. Toque em “Nova pessoa”.</p>';
+  d.pessoas.forEach(function(p){
+    var hist = d.acomps.filter(function(a){ return a.pessoaId===p.id; });
+    h += '<div class="card"><div class="linha"><div><div class="nome">'+E(p.nome)+'</div><div class="sub">'+E(p.loja)+(p.cargo?' · '+E(p.cargo):'')+'</div></div>'+chipStatus(p)+'</div>' +
+      '<div class="sub" style="margin:6px 0">'+p.total+' acompanhamento'+(p.total===1?'':'s')+(p.ultimo?' · último em '+BR(p.ultimo):'')+'</div>' +
+      '<div><button class="btn peq" data-novo="'+E(p.id)+'">Novo acompanhamento</button> ' +
+      '<button class="btn sec peq" data-pdf="'+E(p.id)+'">Gerar PDF</button> ' +
+      (hist.length?'<button class="btn sec peq" data-hist="'+E(p.id)+'">'+(S.abertas[p.id]?'Esconder':'Ver')+' histórico</button>':'')+'</div>' +
+      (S.abertas[p.id] ? '<div class="hist">'+hist.map(function(a){ return '<div><b>'+BR(a.data)+'</b> — '+E(a.conversado.length>140?a.conversado.slice(0,140)+'…':a.conversado)+'<br><span class="sub">Missão: '+E(a.missao)+(a.resultado?' <b>→ Resultado:</b> '+E(a.resultado):'')+'</span></div>'; }).join('')+'</div>' : '') +
+      '</div>';
+  });
+  return h;
+}
+
+/* ---------- novo acompanhamento ---------- */
+function htmlNovo(){
+  var d = S.dados;
+  if(!d.pessoas.length) return '<p class="vazio">Cadastre uma pessoa primeiro, na aba “Minhas pessoas”.</p>';
+  var opts = d.pessoas.map(function(p){ return '<option value="'+E(p.id)+'"'+(p.id===S.pessoaSel?' selected':'')+'>'+E(p.nome)+' — '+E(p.loja)+'</option>'; }).join('');
+  return '<label>Pessoa</label><select id="fp"><option value="">Escolha…</option>'+opts+'</select>' +
+    '<label>Data</label><input type="date" id="fd" value="'+E(d.hoje)+'">' +
+    '<div id="fant"></div>' +
+    '<label>O que eu queria que mudasse depois dessa conversa? <small>(opcional)</small></label><input type="text" id="fi">' +
+    '<label>O que foi conversado</label><textarea id="fc"></textarea>' +
+    '<div class="chk"><input type="checkbox" id="fg"><label for="fg" style="margin:0">Gravei a conversa</label></div>' +
+    '<div id="fres" style="display:none"><label>Resumo da gravação <small>(cole aqui o resumo)</small></label><textarea id="fr"></textarea></div>' +
+    '<label>Missão de campo <small>(o que a pessoa vai fazer nos próximos 15 dias)</small></label><textarea id="fm"></textarea>' +
+    '<p><button class="btn" id="fsalvar">Salvar acompanhamento</button></p>';
+}
+function mostrarAnterior(){
+  var id = $('fp').value, u = S.dados.ultimas[id], el = $('fant');
+  if(!id || !u){ el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="aviso"><b>Missão combinada em '+BR(u.data)+':</b><br>'+E(u.missao)+'</div>' +
+    '<label>Qual foi o resultado dessa missão?</label><textarea id="fra"></textarea>';
+}
+
+/* ---------- painel do gestor ---------- */
+function carregarPainel(){
+  api('api_painel', S.nome, S.pin).then(function(p){ S.painel = p; render(); }).catch(function(e){ aviso(false, e.message); render(); });
+}
+function htmlPainel(){
+  var p = S.painel; if(!p) return '<p class="vazio">Carregando…</p>';
+  var t = p.totais, h = '<div class="kpis">' +
+    '<div class="kpi"><div class="v">'+t.lideres+'</div><div class="t">líderes</div></div>' +
+    '<div class="kpi"><div class="v">'+t.pessoas+'</div><div class="t">pessoas</div></div>' +
+    '<div class="kpi"><div class="v">'+t.acompanhamentosMes+'</div><div class="t">acompanhamentos no mês</div></div>' +
+    '<div class="kpi al"><div class="v">'+t.atrasados+'</div><div class="t">atrasados</div></div>' +
+    '<div class="kpi al"><div class="v">'+t.nunca+'</div><div class="t">nunca acompanhados</div></div></div>';
+  p.lideres.forEach(function(l){
+    var r = l.resumo, aberto = S.lideresAbertos[l.nome];
+    h += '<div class="card"><div class="linha"><div><div class="nome">'+E(l.nome)+'</div><div class="sub">'+r.pessoas+' pessoas · '+r.acompanhamentosMes+' no mês · '+r.emDia+' em dia · '+r.atrasados+' atrasados · '+r.nunca+' sem acompanhamento</div></div>' +
+      '<button class="btn sec peq" data-lider="'+E(l.nome)+'">'+(aberto?'Esconder':'Ver pessoas')+'</button></div>';
+    if(aberto){
+      h += '<table style="margin-top:8px"><tr><th>Pessoa</th><th>Qtd</th><th>Último</th><th></th></tr>' +
+        l.pessoas.map(function(x){ return '<tr><td>'+E(x.nome)+'<br><span class="sub">'+E(x.loja)+'</span></td><td>'+x.total+'</td><td>'+(x.ultimo?BR(x.ultimo):'—')+'<br>'+chipStatus(x)+'</td><td><button class="btn sec peq" data-pdf="'+E(x.id)+'">PDF</button></td></tr>'; }).join('') + '</table>';
+    }
+    h += '</div>';
+  });
+  return h;
+}
+
+/* ---------- eventos ---------- */
+function baixar(base64, nome){
+  var bin = atob(base64), arr = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  var url = URL.createObjectURL(new Blob([arr], {type:'application/pdf'}));
+  var a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+}
+function gerarPdf(id, btn){
+  var txt = btn.textContent; btn.disabled = true; btn.textContent = 'Gerando…';
+  api('api_pdf', S.nome, S.pin, id).then(function(r){ baixar(r.base64, r.nome); btn.disabled=false; btn.textContent=txt; })
+    .catch(function(e){ btn.disabled=false; btn.textContent=txt; aviso(false, e.message); render(); });
+}
+function ligar(){
+  var q = function(sel, fn){ Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
+  q('[data-pdf]', function(b){ b.onclick = function(){ gerarPdf(b.getAttribute('data-pdf'), b); }; });
+  q('[data-hist]', function(b){ b.onclick = function(){ var id=b.getAttribute('data-hist'); S.abertas[id]=!S.abertas[id]; render(); }; });
+  q('[data-novo]', function(b){ b.onclick = function(){ S.pessoaSel=b.getAttribute('data-novo'); S.tela='novo'; S.msg=''; S.erro=''; render(); }; });
+  q('[data-lider]', function(b){ b.onclick = function(){ var n=b.getAttribute('data-lider'); S.lideresAbertos[n]=!S.lideresAbertos[n]; render(); }; });
+  if($('addp')) $('addp').onclick = function(){ S.novaPessoa = !S.novaPessoa; render(); };
+  if($('pcancel')) $('pcancel').onclick = function(){ S.novaPessoa=false; render(); };
+  if($('psalvar')) $('psalvar').onclick = function(){
+    var b=$('psalvar'); b.disabled=true;
+    api('api_salvarPessoa', S.nome, S.pin, { nome:$('pn').value, loja:$('pl').value, cargo:$('pc').value })
+      .then(function(){ S.novaPessoa=false; aviso(true,'Pessoa cadastrada.'); return carregar(); }).then(render)
+      .catch(function(e){ b.disabled=false; aviso(false,e.message); render(); });
+  };
+  if($('fp')){
+    $('fp').onchange = mostrarAnterior;
+    if(S.pessoaSel) mostrarAnterior();
+    $('fg').onchange = function(){ $('fres').style.display = $('fg').checked ? '' : 'none'; };
+    $('fsalvar').onclick = function(){
+      var b=$('fsalvar'); b.disabled=true;
+      var a = { pessoaId:$('fp').value, data:$('fd').value, intencao:$('fi').value, conversado:$('fc').value,
+        gravou:$('fg').checked, resumo:$('fr').value, missao:$('fm').value, resultadoAnterior: $('fra') ? $('fra').value : '' };
+      var pid = a.pessoaId;
+      api('api_salvarAcomp', S.nome, S.pin, a)
+        .then(function(r){ S.pessoaSel=''; S.tela='pessoas'; aviso(true,'Acompanhamento salvo ('+r.total+'º desta pessoa). Toque em “Gerar PDF” para baixar o relatório.'); return carregar(); }).then(render)
+        .catch(function(e){ b.disabled=false; S.pessoaSel=pid; aviso(false,e.message); var f=a; render(); restaurar(f); });
+    };
+  }
+}
+function restaurar(a){
+  if(!$('fp')) return;
+  $('fp').value=a.pessoaId; mostrarAnterior(); $('fd').value=a.data; $('fi').value=a.intencao; $('fc').value=a.conversado;
+  $('fg').checked=a.gravou; $('fres').style.display=a.gravou?'':'none'; $('fr').value=a.resumo; $('fm').value=a.missao; if($('fra')) $('fra').value=a.resultadoAnterior;
+}
+
+/* ---------- inicio ---------- */
+api('api_nomes').then(telaLogin).catch(function(e){ $('app').innerHTML = '<div class="msg er">'+E(e.message)+'</div>'; });
+</script>
+</body>
+</html>
