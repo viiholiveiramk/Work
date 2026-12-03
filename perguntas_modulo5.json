@@ -1,86 +1,100 @@
 [
   {
     "tipo": "multipla",
-    "texto": "Qual frase do líder é uma conversa de VISÃO?",
+    "texto": "A Tainá é apoio e toda semana diz que não tem tempo. O responsável percebe que ela faz conferência, balcão e limpeza do estoque sozinha, sem pedir ajuda. No acompanhamento, que caminho segue o que vimos em Clareza?",
     "alts": [
-      "\"O que está acontecendo com você ultimamente?\"",
-      "\"Daqui a um ano você pode ser consultora; para isso falta dominar a venda técnica.\"",
-      "\"Combinamos que você avisa antes de faltar, certo?\"",
-      "\"Isso sempre foi assim ou começou agora?\""
+      "Dizer que todo mundo tem a mesma carga e que ela precisa se organizar",
+      "Perguntar quais são as prioridades dela e se ela está tentando fazer tudo sozinha para mostrar que dá conta",
+      "Pedir um segundo apoio para a loja",
+      "Tirar tarefas dela sem conversar"
     ],
-    "certas": ["B"],
-    "explica": "Visão é enxergar além do agora e mostrar para onde queremos ir. A primeira e a última frases são de Clareza (entender a pessoa), e a terceira é de Vontade (honrar o combinado)."
+    "certas": [
+      "B"
+    ],
+    "explica": "Clareza busca a raiz real do problema, e não o sintoma. Aqui: ela tem clareza do que realmente importa? Está tentando fazer tudo sozinha? Quer mostrar que dá conta?"
   },
   {
     "tipo": "multipla",
-    "texto": "O apoio reclama toda semana que não tem tempo. Segundo o módulo, o que o líder investiga?",
+    "texto": "O Pietro entrou há 3 meses. Na abertura do acompanhamento, responde \"tá tudo bem\", de cabeça baixa, e o líder sente que há algo por trás. O que o módulo manda fazer?",
     "alts": [
-      "Quantas horas ele trabalha por dia",
-      "Se ele precisa de mais um apoio na loja",
-      "Quais são as prioridades e se ele tenta fazer tudo sozinho",
-      "Se ele está satisfeito com o salário"
+      "Aceitar o \"tá tudo bem\" e passar para os resultados do mês",
+      "Perguntar \"você tem certeza?\" até ele admitir que há um problema",
+      "Seguir o caminho de quem diz \"estou bem\" (\"como foi sua quinzena? Para onde você estava olhando?\") e descascar a resposta, camada por camada",
+      "Tratar como se ele estivesse mal e perguntar \"o que está acontecendo?\""
     ],
-    "certas": ["C"],
-    "explica": "Problema raiz é a causa real, e não o sintoma. Aqui: ele tem clareza do que realmente importa? Está tentando fazer tudo sozinho? Quer mostrar que dá conta?"
+    "certas": [
+      "C"
+    ],
+    "explica": "Nunca aceitar a primeira resposta como definitiva: o líder investiga camada por camada, com curiosidade. Para quem diz \"estou bem\", o fluxo usa \"como foi sua quinzena?\", \"para onde você estava olhando?\" e \"o que você está buscando desenvolver agora?\". \"O que está acontecendo?\" é para quem diz que não está bem."
   },
   {
     "tipo": "multipla",
-    "texto": "Qual destas é uma pergunta poderosa?",
+    "texto": "O PZ da loja da Sabrina não melhora há 3 meses. O gestor vai conversar com ela sobre o que ela precisa desenvolver. Segundo Visão, como ele conduz?",
     "alts": [
-      "\"Você acha que precisa se organizar melhor?\"",
-      "\"Não seria melhor chegar mais cedo?\"",
-      "\"Por que você sempre erra isso?\"",
-      "\"O que você já tentou fazer diferente, e como foi?\""
+      "Mostra o relatório de onde a loja perde e, a partir dos dados, chega ao que ela precisa desenvolver",
+      "Diz que falta empenho dela e da equipe",
+      "Compara o PZ dela com o de outra loja na frente da equipe",
+      "Pergunta o que ela acha que está errado e aceita a resposta"
     ],
-    "certas": ["D"],
-    "explica": "A pergunta poderosa é aberta, investiga (o quê, como, quando, por quê) e não dá a resposta nem julga. A terceira começa com \"por que\", mas já concluiu que a pessoa \"sempre erra\"."
+    "certas": [
+      "A"
+    ],
+    "explica": "Em necessidades de desenvolvimento, o líder traz fato, dado e indicador para ser menos subjetivo e mais profissional. Exemplo do módulo: o PZ não melhora, mostra-se o relatório onde a loja perde e se chega ao que falta desenvolver."
   },
   {
     "tipo": "multipla",
-    "texto": "Na abertura, a pessoa responde \"não estou bem\". Qual é a próxima pergunta do fluxo?",
+    "texto": "A Yasmin é apoio há 2 anos, quer crescer, mas já teve semanas desmotivada. O líder quer falar de cenários futuros com ela. O que o módulo sugere?",
     "alts": [
-      "\"O que está acontecendo?\"",
-      "\"O que você está buscando desenvolver agora?\"",
-      "\"Qual direcionamento você quer seguir?\"",
-      "\"O que você vai fazer para resolver esse problema?\""
+      "Prometer a promoção para ela não desanimar",
+      "Evitar falar de dias difíceis para manter o otimismo",
+      "Mostrar só os próximos passos do cargo",
+      "Dizer que ela vai crescer e tem caminho, mas que vai ter dia de desmotivação, e combinar o que fazer quando esse dia chegar"
     ],
-    "certas": ["A"],
-    "explica": "Primeiro vem a pergunta exploratória, para entender o que acontece na vida da pessoa. Só depois se conduz para a ação. A segunda pergunta é do caminho de quem responde \"estou bem\"."
+    "certas": [
+      "D"
+    ],
+    "explica": "Cenários futuros é tentar prever o futuro e apresentar os cenários possíveis: vai crescer, tem caminho, mas vai ter dia desmotivado e desafios. O líder combina com a pessoa o que fazer quando esse dia chegar."
   },
   {
     "tipo": "multipla",
-    "texto": "O liderado não bateu o indicador. Qual postura de Vontade o módulo ensina?",
+    "texto": "O indicador do Rogério caiu. Ele chega dizendo que a culpa é da escala e do movimento fraco. O líder quer manter a postura de Vontade. O que faz?",
     "alts": [
-      "Entender a dor dele e assumir parte do problema",
-      "Seguir otimista, sem comprar a dor, e perguntar \"qual é a sua parte nisso?\"",
-      "Dar a solução pronta para ele não perder tempo",
-      "Reduzir a meta para ele não desanimar"
+      "Concordar que a escala atrapalhou e ajustar a meta",
+      "Ouvir sem comprar a dor, seguir otimista e perguntar \"o que você fez ou deixou de fazer para que isso acontecesse?\"",
+      "Ignorar o que ele disse e cobrar só o número",
+      "Prometer resolver a escala com o gestor e voltar ao assunto depois"
     ],
-    "certas": ["B"],
-    "explica": "A postura do líder é ser otimista, não comprar as dores e responsabilizar: \"qual é a sua parte nisso?\". Sem desistir da pessoa nem do objetivo."
+    "certas": [
+      "B"
+    ],
+    "explica": "A postura do líder é ser otimista, não comprar as dores e responsabilizar (\"qual é a sua parte nisso?\", \"o que você fez ou deixou de fazer?\"), sem desistir da pessoa nem do objetivo."
   },
   {
     "tipo": "multipla",
-    "texto": "Chegou o dia combinado e a pessoa não fez. O que o líder faz?",
+    "texto": "A Fabiana combinou de fazer o curso até sexta e não fez. O líder sabe que ela está com dificuldade. Qual atitude está de acordo com Vontade?",
     "alts": [
-      "Deixa passar e retoma só no próximo acompanhamento",
-      "Dá um prazo maior para ela não se sentir pressionada",
-      "Troca a tarefa por uma mais fácil",
-      "Cobra o combinado e remarca para a mesma semana"
+      "Dar um prazo maior para ela não se sentir pressionada",
+      "Esperar ela procurar o líder quando estiver pronta",
+      "Cobrar no dia combinado, remarcar para a mesma semana e perguntar durante a semana como está sendo",
+      "Fazer a parte difícil por ela para acelerar"
     ],
-    "certas": ["D"],
-    "explica": "Persistência é ser fiel à agenda e honrar o combinado: chegou o dia, o líder cobra. Se a pessoa não pode, ela avisa com antecedência e remarca para a mesma semana."
+    "certas": [
+      "C"
+    ],
+    "explica": "Persistência é ser fiel à agenda e honrar o combinado: chegou o dia, o líder cobra e remarca para a mesma semana. O apoio vem como ferramenta prática (fazer junto no começo, perguntar durante a semana), e não resolvendo pela pessoa."
   },
   {
     "tipo": "multipla",
-    "texto": "Para falar de desenvolvimento sem ser subjetivo, o que o líder leva?",
+    "texto": "A Josiane está sempre atrasada. O líder quer entender o motivo usando o Método Socrático. Qual abordagem segue o módulo?",
     "alts": [
-      "Fato, dado e indicador",
-      "A opinião da equipe sobre ele",
-      "A comparação com outro colaborador",
-      "A experiência dele mesmo no cargo"
+      "Perguntar \"você sabe que atrasar prejudica a equipe, não sabe?\"",
+      "Dizer qual acha que é o motivo e pedir que ela confirme",
+      "Pedir que ela escreva o motivo e entregue no dia seguinte",
+      "Perguntar \"isso sempre foi assim ou começou agora? O que mudou?\" e não aceitar a primeira resposta como definitiva"
     ],
-    "certas": ["A"],
-    "explica": "As necessidades de desenvolvimento se trabalham com fato, dado e indicador, para ser menos subjetivo e mais profissional. Exemplo: mostrar o relatório onde a loja perde."
+    "certas": [
+      "D"
+    ],
+    "explica": "O Método Socrático investiga com perguntas abertas (por que, como, quando, o que), que não dão a resposta e conduzem a pessoa a chegar na dela. O líder não julga nem conclui por uma situação, e descasca a resposta camada por camada."
   }
 ]
