@@ -5,7 +5,7 @@ var ABAS = { lideres: 'Lideres', colabs: 'Colaboradores', acomps: 'Acompanhament
 var CAB = {
   lideres: ['nome', 'pin', 'papel', 'gestor', 'setor', 'lojas'],
   colabs: ['id', 'nome', 'cargo', 'lojas', 'setor', 'responsavel', 'ativo'],
-  acomps: ['id', 'data', 'pessoaId', 'lider', 'intencao', 'conversado', 'gravou', 'resumo', 'missao', 'resultado', 'criadoEm']
+  acomps: ['id', 'data', 'pessoaId', 'lider', 'intencao', 'conversado', 'gravou', 'resumo', 'missao', 'resultado', 'criadoEm', 'fotos']
 };
 // Fonte principal: os fechamentos mensais (Excel no Drive). Vale a ULTIMA aba que tiver a tabela de pessoas.
 // Pode ser trocada na propriedade FECHAMENTO_IDS (codigos separados por virgula) e, se quiser uma aba especifica, FECHAMENTO_ABA.
@@ -45,6 +45,7 @@ function prepararPlanilha() {
   });
   ss.getSheetByName(ABAS.lideres).getRange('B:B').setNumberFormat('@'); // PIN como texto
   ss.getSheetByName(ABAS.acomps).getRange('B:B').setNumberFormat('@'); // data como texto
+  Object.keys(ABAS).forEach(garantirCabecalho_);
   var msg = 'Planilha: ' + ss.getUrl();
   try {
     var r = atualizarColaboradores();
@@ -66,6 +67,13 @@ function aba_(chave) {
   var sh = planilha_().getSheetByName(ABAS[chave]);
   if (!sh) throw new Error('A planilha ainda não foi preparada (rode "prepararPlanilha").');
   return sh;
+}
+
+// Planilhas criadas por versoes antigas podem nao ter todas as colunas: completa o cabecalho.
+function garantirCabecalho_(chave) {
+  var sh = aba_(chave), cab = CAB[chave];
+  var atual = sh.getLastRow() ? sh.getRange(1, 1, 1, cab.length).getValues()[0] : [];
+  for (var i = 0; i < cab.length; i++) { if (!atual[i]) sh.getRange(1, i + 1).setValue(cab[i]); }
 }
 
 function ler_(chave) {
@@ -215,6 +223,35 @@ function ligarAtualizacaoDiaria() {
   return 'Atualização diária ligada (todo dia por volta das 5h).';
 }
 
+// ---------- fotos das anotacoes (ficam numa pasta privada do Drive; so o app e o dono enxergam) ----------
+function pastaFotos_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('FOTOS_PASTA_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* pasta apagada: cria outra */ } }
+  var pasta = DriveApp.createFolder('Acompanhamentos Tintomax - fotos');
+  props.setProperty('FOTOS_PASTA_ID', pasta.getId());
+  return pasta;
+}
+
+function salvarFotos_(fotos, prefixo) {
+  var pasta = pastaFotos_(), ids = [];
+  (fotos || []).forEach(function (b64, i) {
+    if (String(b64).length > 4000000) throw new Error('Uma das fotos é grande demais. Tire outra com menos zoom.');
+    var blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', prefixo + '-' + (i + 1) + '.jpg');
+    ids.push(pasta.createFile(blob).getId());
+  });
+  return ids;
+}
+
+function fotosComoUri_(idsTexto) {
+  return String(idsTexto || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; }).map(function (id) {
+    var blob = DriveApp.getFileById(id).getBlob();
+    return 'data:' + (blob.getContentType() || 'image/jpeg') + ';base64,' + Utilities.base64Encode(blob.getBytes());
+  });
+}
+
+function contaFotos_(idsTexto) { return String(idsTexto || '').split(',').filter(function (x) { return x.trim(); }).length; }
+
 // ---------- acesso (nome + PIN) ----------
 function autenticar_(nome, pin) {
   var achou = ler_('lideres').filter(function (l) {
@@ -255,7 +292,7 @@ function api_dados(nome, pin) {
     return { id: p.id, nome: p.nome, loja: p.lojas, cargo: p.cargo, total: s.total, ultimo: s.ultimo, dias: s.dias, status: s.status, missaoPendente: s.missaoPendente };
   });
   var lista = ordenarAcomps_(acomps).reverse().map(function (a) {
-    return { id: a.id, data: a.data, pessoaId: a.pessoaId, conversado: a.conversado, missao: a.missao, resultado: a.resultado };
+    return { id: a.id, data: a.data, pessoaId: a.pessoaId, conversado: a.conversado || '', missao: a.missao || '', resultado: a.resultado, fotos: contaFotos_(a.fotos) };
   });
   return { nome: u.nome, papel: u.papel, hoje: hoje, pessoas: pessoas, acomps: lista, ultimas: ultimasMissoes_(acomps) };
 }
@@ -263,7 +300,7 @@ function api_dados(nome, pin) {
 // Missao do ultimo acompanhamento de cada pessoa (o formulario mostra para pedir o resultado).
 function ultimasMissoes_(acomps) {
   var m = {};
-  ordenarAcomps_(acomps).forEach(function (a) { m[a.pessoaId] = { data: a.data, missao: a.missao, resultado: a.resultado || '' }; });
+  ordenarAcomps_(acomps).forEach(function (a) { m[a.pessoaId] = { data: a.data, missao: a.missao || (contaFotos_(a.fotos) ? '(está nas anotações da foto desse dia)' : ''), resultado: a.resultado || '' }; });
   return m;
 }
 
@@ -272,6 +309,7 @@ function api_salvarAcomp(nome, pin, a) {
   a = a || {};
   var erros = validarAcomp_(a);
   if (erros.length) throw new Error(erros.join(' '));
+  garantirCabecalho_('acomps');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var pessoa = equipeDoUsuario_(u).filter(function (p) { return p.id === a.pessoaId; })[0];
@@ -281,11 +319,13 @@ function api_salvarAcomp(nome, pin, a) {
     if (anterior && String(a.resultadoAnterior || '').trim()) {
       atualizarCampo_('acomps', anterior._linha, 'resultado', String(a.resultadoAnterior).trim());
     }
+    var idNovo = novoId_('a');
+    var fotoIds = salvarFotos_(a.fotos, a.data + '-' + a.pessoaId + '-' + idNovo);
     var novo = {
-      id: novoId_('a'), data: a.data, pessoaId: a.pessoaId, lider: u.nome,
-      intencao: String(a.intencao || '').trim(), conversado: String(a.conversado).trim(),
+      id: idNovo, data: a.data, pessoaId: a.pessoaId, lider: u.nome,
+      intencao: String(a.intencao || '').trim(), conversado: String(a.conversado || '').trim(),
       gravou: a.gravou ? 'sim' : '', resumo: a.gravou ? String(a.resumo).trim() : '',
-      missao: String(a.missao).trim(), resultado: '', criadoEm: new Date().toISOString()
+      missao: String(a.missao || '').trim(), resultado: '', criadoEm: new Date().toISOString(), fotos: fotoIds.join(',')
     };
     anexar_('acomps', novo);
     return { ok: true, id: novo.id, total: acompsDaPessoa_(todos, a.pessoaId).length + 1 };
@@ -308,6 +348,7 @@ function api_pdf(nome, pin, pessoaId) {
   var visiveis = nomesVisiveis_(u, lideres);
   var dela = acomps.filter(function (a) { return a.pessoaId === pessoaId && (u.papel === 'rh' || visiveis.indexOf(a.lider) !== -1); });
   var lider = dela.length ? dela[dela.length - 1].lider : u.nome;
+  dela.forEach(function (a) { a.fotosUri = fotosComoUri_(a.fotos); });
   var html = htmlRelatorio_(pessoa, dela, lider, (typeof LOGO_B64 !== 'undefined' ? LOGO_B64 : ''), hojeStr_());
   var blob = HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf');
   var arquivo = 'Acompanhamento - ' + pessoa.nome + '.pdf';

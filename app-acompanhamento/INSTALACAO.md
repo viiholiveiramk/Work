@@ -30,6 +30,13 @@ Tudo fica numa planilha Google que só você (RH) abre. As pessoas vêm do fecha
 ## Atualizar a lista
 Rode **atualizarColaboradores** quando quiser (sai na hora, sem esperar as 5h). PIN, papel e gestor que você editou na aba Lideres, e o `responsavel` que você digitou na aba Colaboradores, **não se perdem**.
 
+## Fotos das anotações
+- No formulário, **"Anotou à mão? Anexe a foto"**: o líder tira foto da folha (até 4). Com foto, **o texto digitado deixa de ser obrigatório**.
+- A foto é reduzida no celular (cabe bem em poucos segundos) e vai para uma **pasta privada do Drive** da conta que publicou o app ("Acompanhamentos Tintomax - fotos"). Só o app e essa conta enxergam.
+- A foto aparece **dentro do PDF** da pessoa. O gestor que gerar o PDF vê a foto também. Em "Minha equipe", o histórico mostra 📷 com o número de fotos.
+- Cuidado: foto de anotações pode ter assunto sensível. Oriente os líderes a anotar só o que ajuda no acompanhamento.
+- A planilha criada antes dessa versão ganha a coluna `fotos` sozinha no primeiro acompanhamento salvo.
+
 ## Quem vê o quê
 - **lider**: só a equipe dele. Escolhe o colaborador, preenche e gera PDF.
 - **gestor**: o painel (acompanhamentos no mês, atrasados há mais de 15 dias, nunca acompanhados) dos líderes dele, e o PDF de cada pessoa.
@@ -48,6 +55,7 @@ Rode **atualizarColaboradores** quando quiser (sai na hora, sem esperar as 5h). 
 4. Em **Minha equipe**, toque em **Gerar PDF** para baixar o relatório do colaborador, com todos os acompanhamentos.
 
 ## Limites conhecidos
+- A foto no PDF foi conferida aqui com o navegador; no Google, o PDF é feito por outro conversor, então vale testar uma vez com uma foto de verdade.
 - Esta versão foi testada aqui com um Google simulado, mas ainda **não foi testada no Google de verdade**.
   O ponto mais provável de ajuste é o visual do PDF (o Google converte o HTML para PDF do jeito dele).
 - O resumo da gravação é colado pelo líder. Resumir a gravação automaticamente exigiria uma chave de IA e custa por uso: fica para uma segunda etapa, se você quiser.

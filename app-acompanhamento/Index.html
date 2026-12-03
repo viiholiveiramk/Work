@@ -44,6 +44,8 @@ td{padding:6px 8px;border-bottom:1px solid #d5d9e2;vertical-align:top}
 .hist{margin-top:8px;border-top:1px dashed #9aa5b8;padding-top:6px;font-size:13px}
 .hist div{margin-bottom:4px}
 .vazio{color:#778;font-size:14px}
+.miniaturas{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.mini{position:relative}.mini img{height:78px;border-radius:8px;border:1.5px solid #9aa5b8;display:block}.mini button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:none;background:#b71c1c;color:#fff;font-size:14px;line-height:20px;cursor:pointer}
+.dica{font-size:12px;color:#445;margin-top:4px}
 .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:bold;font-size:14px}
 .chk input{width:20px;height:20px}
 @media(max-width:520px){h1{font-size:21px}}
@@ -54,7 +56,7 @@ td{padding:6px 8px;border-bottom:1px solid #d5d9e2;vertical-align:top}
 <main id="app">Carregando…</main>
 
 <script>
-var S = { nome: '', pin: '', papel: '', dados: null, painel: null, tela: 'novo', msg: '', erro: '', abertas: {}, lideresAbertos: {}, pessoaSel: '', ocupado: false, setores: [] };
+var S = { nome: '', pin: '', papel: '', dados: null, painel: null, tela: 'novo', msg: '', erro: '', abertas: {}, lideresAbertos: {}, pessoaSel: '', ocupado: false, setores: [], fotos: [] };
 
 function E(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function BR(s){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m? m[3]+'/'+m[2]+'/'+m[1] : (s||''); }
@@ -136,7 +138,8 @@ function htmlPessoas(){
       '<div><button class="btn peq" data-novo="'+E(p.id)+'">Novo acompanhamento</button> ' +
       '<button class="btn sec peq" data-pdf="'+E(p.id)+'">Gerar PDF</button> ' +
       (hist.length?'<button class="btn sec peq" data-hist="'+E(p.id)+'">'+(S.abertas[p.id]?'Esconder':'Ver')+' histórico</button>':'')+'</div>' +
-      (S.abertas[p.id] ? '<div class="hist">'+hist.map(function(a){ return '<div><b>'+BR(a.data)+'</b> — '+E(a.conversado.length>140?a.conversado.slice(0,140)+'…':a.conversado)+'<br><span class="sub">Missão: '+E(a.missao)+(a.resultado?' <b>→ Resultado:</b> '+E(a.resultado):'')+'</span></div>'; }).join('')+'</div>' : '') +
+      (S.abertas[p.id] ? '<div class="hist">'+hist.map(function(a){ var txt = a.conversado ? (a.conversado.length>140?a.conversado.slice(0,140)+'…':a.conversado) : '(anotações na foto)';
+        return '<div><b>'+BR(a.data)+'</b>'+(a.fotos?' 📷 '+a.fotos:'')+' — '+E(txt)+'<br><span class="sub">'+(a.missao?'Missão: '+E(a.missao):'')+(a.resultado?' <b>→ Resultado:</b> '+E(a.resultado):'')+'</span></div>'; }).join('')+'</div>' : '') +
       '</div>';
   });
   return h;
@@ -151,10 +154,14 @@ function htmlNovo(){
     '<label>Data</label><input type="date" id="fd" value="'+E(d.hoje)+'">' +
     '<div id="fant"></div>' +
     '<label>O que eu queria que mudasse depois dessa conversa? <small>(opcional)</small></label><input type="text" id="fi">' +
-    '<label>O que foi conversado</label><textarea id="fc"></textarea>' +
+    '<label>O que foi conversado <small>(ou anexe a foto das suas anotações)</small></label><textarea id="fc"></textarea>' +
+    '<label>📷 Anotou à mão? Anexe a foto <small>(até 4)</small></label>' +
+    '<input type="file" id="ff" accept="image/*" multiple>' +
+    '<div class="dica">Tire uma foto da folha: ela entra no PDF e o gestor consegue ver. Não precisa digitar tudo de novo.</div>' +
+    '<div class="miniaturas" id="fminis"></div>' +
     '<div class="chk"><input type="checkbox" id="fg"><label for="fg" style="margin:0">Gravei a conversa</label></div>' +
     '<div id="fres" style="display:none"><label>Resumo da gravação <small>(cole aqui o resumo)</small></label><textarea id="fr"></textarea></div>' +
-    '<label>Missão de campo <small>(o que a pessoa vai fazer nos próximos 15 dias)</small></label><textarea id="fm"></textarea>' +
+    '<label>Missão de campo <small>(o que a pessoa vai fazer nos próximos 15 dias; ou deixe na foto)</small></label><textarea id="fm"></textarea>' +
     '<p><button class="btn" id="fsalvar">Salvar acompanhamento</button></p>';
 }
 function mostrarAnterior(){
@@ -162,6 +169,27 @@ function mostrarAnterior(){
   if(!id || !u){ el.innerHTML = ''; return; }
   el.innerHTML = '<div class="aviso"><b>Missão combinada em '+BR(u.data)+':</b><br>'+E(u.missao)+'</div>' +
     '<label>Qual foi o resultado dessa missão?</label><textarea id="fra"></textarea>';
+}
+
+/* ---------- fotos ---------- */
+function comprimir(file, cb){
+  var r = new FileReader();
+  r.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var max = 1400, k = Math.min(1, max / Math.max(img.width, img.height));
+      var c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(file);
+}
+function pintarFotos(){
+  var el = $('fminis'); if(!el) return;
+  el.innerHTML = S.fotos.map(function(f,i){ return '<div class="mini"><img src="'+f+'"><button data-rf="'+i+'" title="Tirar esta foto">×</button></div>'; }).join('');
+  Array.prototype.forEach.call(el.querySelectorAll('[data-rf]'), function(b){ b.onclick = function(){ S.fotos.splice(Number(b.getAttribute('data-rf')),1); pintarFotos(); }; });
 }
 
 /* ---------- painel do gestor ---------- */
@@ -210,14 +238,21 @@ function ligar(){
   if($('fp')){
     $('fp').onchange = mostrarAnterior;
     if(S.pessoaSel) mostrarAnterior();
+    pintarFotos();
+    $('ff').onchange = function(){
+      var arq = Array.prototype.slice.call($('ff').files || []), vagas = 4 - S.fotos.length;
+      arq.slice(0, Math.max(0, vagas)).forEach(function(f){ comprimir(f, function(uri){ S.fotos.push(uri); pintarFotos(); }); });
+      $('ff').value = '';
+    };
     $('fg').onchange = function(){ $('fres').style.display = $('fg').checked ? '' : 'none'; };
     $('fsalvar').onclick = function(){
       var b=$('fsalvar'); b.disabled=true;
       var a = { pessoaId:$('fp').value, data:$('fd').value, intencao:$('fi').value, conversado:$('fc').value,
-        gravou:$('fg').checked, resumo:$('fr').value, missao:$('fm').value, resultadoAnterior: $('fra') ? $('fra').value : '' };
+        gravou:$('fg').checked, resumo:$('fr').value, missao:$('fm').value, resultadoAnterior: $('fra') ? $('fra').value : '',
+        fotos: S.fotos.map(function(u){ return u.split(',')[1]; }) };
       var pid = a.pessoaId;
       api('api_salvarAcomp', S.nome, S.pin, a)
-        .then(function(r){ S.pessoaSel=''; S.tela='pessoas'; aviso(true,'Acompanhamento salvo ('+r.total+'º deste colaborador). Em “Minha equipe”, toque em “Gerar PDF” para baixar o relatório.'); return carregar(); }).then(render)
+        .then(function(r){ S.pessoaSel=''; S.fotos=[]; S.tela='pessoas'; aviso(true,'Acompanhamento salvo ('+r.total+'º deste colaborador). Em “Minha equipe”, toque em “Gerar PDF” para baixar o relatório.'); return carregar(); }).then(render)
         .catch(function(e){ b.disabled=false; S.pessoaSel=pid; aviso(false,e.message); var f=a; render(); restaurar(f); });
     };
   }

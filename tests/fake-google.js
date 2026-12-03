@@ -13,6 +13,7 @@ function criarPlanilha(id) {
     sh.clearContents = () => { sh.linhas.length = 0; };
     sh.getDataRange = () => ({ getValues: () => sh.linhas.map((r) => r.slice()) });
     sh.getRange = (a, b, nl, nc) => ({
+      getValues: () => [(sh.linhas[a - 1] || []).slice(0, nc || undefined)],
       setValue: (v) => { while (sh.linhas.length < a) sh.linhas.push([]); sh.linhas[a - 1][b - 1] = v; },
       setValues: (m) => { m.forEach((r, i) => { while (sh.linhas.length < a + i) sh.linhas.push([]); sh.linhas[a - 1 + i] = r.slice(); }); },
       setNumberFormat: () => {},
@@ -36,7 +37,7 @@ function carregarApp(arquivos, opcoes) {
   const fat = criarPlanilha('fatorial-teste');
   if (opcoes.factorial) { const sh = fat.insertSheet('factorial_minimo.csv'); opcoes.factorial.forEach((l) => sh.appendRow(l)); }
   const props = {};
-  const lixeira = [], gatilhos = [];
+  const lixeira = [], gatilhos = [], arquivos_ = [];
   // fechamento falso: abas da mais antiga para a mais nova (a ultima, "Resumo", nao tem tabela de pessoas)
   const fech = criarPlanilha('fechamento-teste');
   if (opcoes.fechamento) {
@@ -53,13 +54,21 @@ function carregarApp(arquivos, opcoes) {
     },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    Utilities: { base64Encode: (b) => Buffer.from(b).toString('base64') },
+    Utilities: {
+      base64Encode: (b) => Buffer.from(b).toString('base64'),
+      base64Decode: (t) => Buffer.from(t, 'base64'),
+      newBlob: (bytes, tipo, nome) => ({ bytes, tipo, nome }),
+    },
     HtmlService: {
       XFrameOptionsMode: { ALLOWALL: 'ALLOWALL' },
-      createHtmlOutput: (html) => ({ html, getBlob: () => ({ getAs: () => ({ getBytes: () => Buffer.from('%PDF-FALSO ' + html.length) }) }) }),
+      createHtmlOutput: (html) => { ctx.ultimoHtml = html; return { html, getBlob: () => ({ getAs: () => ({ getBytes: () => Buffer.from('%PDF-FALSO ' + html.length) }) }) }; },
     },
     Logger: { log() {} },
-    DriveApp: { getFileById: (id) => {
+    DriveApp: {
+      createFolder: () => ({ getId: () => 'pasta-fotos', createFile: (blob) => { const id = 'foto-' + (arquivos_.length + 1); arquivos_.push(blob); return { getId: () => id }; } }),
+      getFolderById: () => ({ getId: () => 'pasta-fotos', createFile: (blob) => { const id = 'foto-' + (arquivos_.length + 1); arquivos_.push(blob); return { getId: () => id }; } }),
+      getFileById: (id) => {
+      if (/^foto-\d+$/.test(id)) { const blob = arquivos_[Number(id.slice(5)) - 1]; return { getBlob: () => ({ getBytes: () => blob.bytes, getContentType: () => blob.tipo }) }; }
       if (id !== 'fech-xlsx' && id !== 'fechamento-teste') throw new Error('Sem acesso ao arquivo ' + id);
       return { getMimeType: () => (id === 'fech-xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/vnd.google-apps.spreadsheet'), setTrashed: () => lixeira.push(id) };
     } },

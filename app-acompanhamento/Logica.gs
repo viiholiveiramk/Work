@@ -203,11 +203,13 @@ function resumoDoFechamento_(pessoas) {
 function validarAcomp_(a) {
   var erros = [];
   a = a || {};
-  if (!a.pessoaId) erros.push('Escolha a pessoa.');
+  var temFoto = (a.fotos || []).length > 0;
+  if (!a.pessoaId) erros.push('Escolha o colaborador.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(a.data || '')) erros.push('Coloque a data.');
-  if (!String(a.conversado || '').trim()) erros.push('Escreva o que foi conversado.');
-  if (!String(a.missao || '').trim()) erros.push('Escreva a missão de campo dos próximos 15 dias.');
+  if (!temFoto && !String(a.conversado || '').trim()) erros.push('Escreva o que foi conversado (ou anexe a foto das anotações).');
+  if (!temFoto && !String(a.missao || '').trim()) erros.push('Escreva a missão de campo dos próximos 15 dias (ou anexe a foto).');
   if (a.gravou && !String(a.resumo || '').trim()) erros.push('Você marcou que gravou: cole o resumo da gravação (ou desmarque).');
+  if ((a.fotos || []).length > 4) erros.push('Anexe no máximo 4 fotos.');
   return erros;
 }
 
@@ -296,13 +298,15 @@ function htmlRelatorio_(pessoa, acomps, liderNome, logo, hoje) {
   var blocos = l.map(function (a, i) {
     var partes = [];
     if (a.intencao) partes.push('<div class="rot">O que eu queria que mudasse</div><p>' + esc_(a.intencao) + '</p>');
-    partes.push('<div class="rot">O que foi conversado</div><p>' + esc_(a.conversado) + '</p>');
+    if (a.conversado) partes.push('<div class="rot">O que foi conversado</div><p>' + esc_(a.conversado) + '</p>');
     if (a.resumo) partes.push('<div class="rot">Resumo da gravação</div><p>' + esc_(a.resumo) + '</p>');
-    partes.push('<div class="rot">Missão de campo (15 dias)</div><p>' + esc_(a.missao) + '</p>');
+    var fotos = (a.fotosUri || []);
+    if (fotos.length) partes.push('<div class="rot">Anotações do acompanhamento (foto)</div><div class="fotos">' + fotos.map(function (u) { return '<img src="' + u + '">'; }).join('') + '</div>');
+    if (a.missao) partes.push('<div class="rot">Missão de campo (15 dias)</div><p>' + esc_(a.missao) + '</p>');
     var res = a.resultado
       ? '<div class="res"><div class="rot">Resultado que a pessoa trouxe</div><p>' + esc_(a.resultado) + '</p></div>'
       : '<div class="res vazio"><div class="rot">Resultado que a pessoa trouxe</div><p>Aguardando o próximo acompanhamento.</p></div>';
-    return '<div class="bloco"><div class="topo"><span class="n">Acompanhamento ' + (i + 1) + '</span><span class="d">' + dataBR_(a.data) + '</span></div>' +
+    return '<div class="bloco' + (fotos.length ? ' comfoto' : '') + '"><div class="topo"><span class="n">Acompanhamento ' + (i + 1) + '</span><span class="d">' + dataBR_(a.data) + '</span></div>' +
       partes.join('') + res + '</div>';
   }).join('');
   if (!l.length) blocos = '<p class="vazio">Ainda não há acompanhamentos registrados.</p>';
@@ -318,7 +322,7 @@ function htmlRelatorio_(pessoa, acomps, liderNome, logo, hoje) {
     '.topo{display:flex;justify-content:space-between;margin-bottom:4px;font-weight:bold}.n{color:#EC6A0B}' +
     '.rot{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#EC6A0B;font-weight:bold;margin-top:7px}' +
     'p{margin:2px 0 0;font-size:12.5px;line-height:1.45}.res{background:#EEEEEE;border-radius:8px;padding:6px 10px;margin-top:8px}' +
-    '.res.vazio p,.vazio{color:#778}.rodape{font-size:10px;color:#778;text-align:center;margin-top:10px}';
+    '.res.vazio p,.vazio{color:#778}.comfoto{page-break-inside:auto}.fotos img{display:block;max-width:100%;max-height:230mm;margin-top:4px;border:1px solid #bbb;border-radius:6px;page-break-inside:avoid}.rodape{font-size:10px;color:#778;text-align:center;margin-top:10px}';
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>' + css + '</style></head><body>' +
     '<header>' + (logo ? '<img src="' + logo + '">' : '<b>TINTOMAX</b>') + '<div class="ttl">Relatório de Acompanhamento</div></header>' +
     '<div class="ident"><b>Nome:</b> ' + esc_(pessoa.nome) + ' &nbsp; <b>Loja:</b> ' + esc_(pessoa.lojas || pessoa.loja) +

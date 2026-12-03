@@ -227,6 +227,41 @@ t('fechamento sem acesso: cai no Factorial do painel e avisa', () => {
   assert.ok(app.prepararPlanilha().includes('Fonte: Factorial'));
 });
 
+t('foto das anotacoes: pode substituir o texto, vai para uma pasta privada, aparece no PDF do lider e do gestor', () => {
+  const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
+  const ana = app.ler_('colabs').find((c) => c.nome === 'Ana Apoio Teste');
+  // sem texto e sem foto: nao salva
+  assert.throws(() => app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10' }), /anexe a foto/);
+  assert.throws(() => app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', fotos: ['a', 'b', 'c', 'd', 'e'] }), /no máximo 4/);
+  // so foto: salva
+  const foto = Buffer.from('FOTO-FALSA-1').toString('base64');
+  const r = app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', fotos: [foto, Buffer.from('FOTO-FALSA-2').toString('base64')] });
+  assert.equal(r.total, 1);
+  const linha = app.ler_('acomps')[0];
+  assert.equal(String(linha.fotos).split(',').length, 2);
+  assert.equal(linha.conversado, ''); assert.equal(linha.missao, '');
+  // a lista mostra quantas fotos; a "ultima missao" avisa que esta na foto
+  const d = app.api_dados('Lia Supervisora Teste', pin);
+  assert.equal(d.acomps[0].fotos, 2);
+  assert.ok(d.ultimas[ana.id].missao.includes('foto'));
+  // PDF do lider e do gestor levam as imagens
+  app.api_pdf('Lia Supervisora Teste', pin, ana.id);
+  assert.ok(app.ultimoHtml.includes('data:image/jpeg;base64,' + foto) && app.ultimoHtml.includes('Anotações do acompanhamento (foto)'));
+  app.api_pdf('Gil Gestor Teste', pinDe(app, 'Gil Gestor Teste'), ana.id);
+  assert.ok(app.ultimoHtml.includes('data:image/jpeg;base64,' + foto));
+  // outro lider nao ve a foto
+  assert.throws(() => app.api_pdf('Leo Multiplicador Teste', pinDe(app, 'Leo Multiplicador Teste'), ana.id), /não tem acesso/);
+});
+
+t('planilha criada antes da coluna "fotos": o cabecalho e completado ao salvar', () => {
+  const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
+  app.ss.abas.Acompanhamentos.linhas[0].pop(); // simula planilha antiga sem a coluna fotos
+  const ana = app.ler_('colabs').find((c) => c.nome === 'Ana Apoio Teste');
+  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'x', missao: 'y', fotos: [Buffer.from('f').toString('base64')] });
+  assert.equal(app.ss.abas.Acompanhamentos.linhas[0][11], 'fotos');
+  assert.equal(String(app.ler_('acomps')[0].fotos).split(',').length, 1);
+});
+
 t('projeto independente (fora da planilha) cria a propria planilha', () => {
   const app = carregarApp(arqs, { independente: true, factorial: FACTORIAL_TESTE });
   const msg = app.prepararPlanilha();
