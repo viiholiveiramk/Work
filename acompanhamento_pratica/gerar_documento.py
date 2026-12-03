@@ -87,9 +87,8 @@ def caixa(rotulo, dica, alto):
 
 caixa('Resultado da missão anterior', 'o que a pessoa trouxe desde o último acompanhamento', 0.85)
 caixa('Intenção', 'o que eu quero que mude depois dessa conversa?', 0.6)
-caixa('O que foi conversado', None, 2.1)
-caixa('Missão de campo', 'o que a pessoa vai fazer nos próximos 15 dias', 1.2)
-caixa('Anotações ou foto', 'se escreveu à mão, cole aqui a foto', 1.5)
+caixa('O que foi conversado', None, 3.3)
+caixa('Missão de campo', 'o que a pessoa vai fazer nos próximos 15 dias', 1.9)
 
 doc.add_paragraph().paragraph_format.space_after = Pt(0)
 p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
