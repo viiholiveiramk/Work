@@ -33,12 +33,17 @@ Tudo fica numa planilha Google que só você (RH) abre. As pessoas vêm do fecha
 ## Atualizar a lista
 Rode **atualizarColaboradores** quando quiser (sai na hora, sem esperar as 5h). PIN, papel e gestor que você editou na aba Lideres, e o `responsavel` que você digitou na aba Colaboradores, **não se perdem**.
 
+## O PDF não depende do Google
+- O PDF é **montado no próprio navegador** do líder, na hora de salvar (um gerador pequeno, sem internet e sem conversor do Google). Ele baixa antes de qualquer coisa ser enviada, então **não falha por causa do Google**.
+- O **mesmo arquivo** que o líder baixou é o que fica guardado para o gestor.
+- O PDF do **histórico completo** (botão "Tudo" do gestor) também é montado no navegador. O conversor do Google só é usado como **plano B**, se o navegador não conseguir.
+- Se o salvamento no servidor falhar depois (por exemplo, sem internet), o líder já tem o PDF e a tela avisa **"o acompanhamento NÃO foi registrado"**, para ele tocar em Salvar de novo.
+
 ## Documentos dos acompanhamentos (painel do gestor)
 - Cada acompanhamento salvo gera um **documento em PDF**, guardado numa pasta privada do Drive ("Acompanhamentos Tintomax - documentos", com uma subpasta por responsável). O nome do arquivo é `data - pessoa - acompanhamento n.pdf`.
 - No **painel do gestor** aparece **"Últimos documentos"** (os 8 mais recentes, com pessoa e responsável) e, ao abrir um líder, as **datas de cada acompanhamento** de cada pessoa. É só tocar para abrir o documento. **Tudo** baixa o relatório com o histórico completo da pessoa (só o gestor e o RH têm isso).
-- Quando o líder registra o resultado da missão no acompanhamento seguinte, o documento anterior é **refeito** com o resultado.
+- Cada documento é um registro daquele dia e traz a missão combinada antes e o resultado dela. O relatório **"Tudo"** do gestor junta todos os dias da pessoa.
 - O líder não tem histórico na tela: ele faz o acompanhamento, baixa o PDF e a tela volta ao começo.
-- Se o PDF falhar na hora de salvar, o acompanhamento é salvo mesmo assim, e o documento é gerado na primeira vez que o gestor abrir.
 
 ## Se só aparecem poucos setores
 Os setores vêm da **loja** de cada responsável. Se quase todo mundo aparecer em "Outros", o app não achou a loja nem o setor no fechamento. Confira na aba **Lideres** se a coluna `lojas` está preenchida e rode **diagnosticarFechamento**: ela diz a aba e as colunas lidas e quantas pessoas ficaram "sem loja identificada". O app procura a loja na coluna Loja/Setor/Equipe, em qualquer célula da linha com "Loja nn" e em linhas de título de seção ("LOJA 07" acima das pessoas).
@@ -74,7 +79,7 @@ Os setores vêm da **loja** de cada responsável. Se quase todo mundo aparecer e
 4. Toque em **Salvar e gerar PDF**. O PDF do acompanhamento **baixa** e a tela **volta para o começo** (setor e nome), vazia, pronta para outro. O líder não vê histórico: o registro fica guardado para o gestor.
 
 ## Limites conhecidos
-- A foto no PDF foi conferida aqui com o navegador; no Google, o PDF é feito por outro conversor, então vale testar uma vez com uma foto de verdade.
+- O PDF e a foto no PDF foram conferidos aqui com o navegador real (incluindo o caso do conversor do Google fora do ar). Vale testar uma vez no seu celular com uma foto de verdade.
 - Esta versão foi testada aqui com um Google simulado, mas ainda **não foi testada no Google de verdade**.
   O ponto mais provável de ajuste é o visual do PDF (o Google converte o HTML para PDF do jeito dele).
 - O resumo da gravação é colado pelo líder. Resumir a gravação automaticamente exigiria uma chave de IA e custa por uso: fica para uma segunda etapa, se você quiser.

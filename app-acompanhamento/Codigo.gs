@@ -285,6 +285,15 @@ function registrarDocumento_(acompId) {
   return id;
 }
 
+// Guarda no Drive o PDF que o proprio navegador do lider montou (o mesmo que ele baixou). Nao usa o conversor do Google.
+function salvarPdf_(liderNome, nomeArquivo, base64) {
+  if (String(base64).length > 12000000) throw new Error('PDF grande demais.');
+  var bytes = Utilities.base64Decode(base64);
+  if (bytes.length < 100 || String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') throw new Error('Arquivo PDF inválido.');
+  var blob = Utilities.newBlob(bytes, 'application/pdf', nomeArquivo);
+  return pastaDocs_(liderNome).createFile(blob).getId();
+}
+
 // ---------- acesso (nome + PIN) ----------
 function autenticar_(nome, pin) {
   var achou = ler_('lideres').filter(function (l) { return String(l.nome).trim() === String(nome).trim(); })[0];
@@ -358,19 +367,21 @@ function api_salvarAcomp(nome, pin, a) {
     }
     var idNovo = novoId_('a');
     var fotoIds = salvarFotos_(a.fotos, a.data + '-' + a.pessoaId + '-' + idNovo);
+    var numero = acompsDaPessoa_(todos, a.pessoaId).length + 1;
+    var docId = '';
+    if (a.pdf) { // PDF feito no navegador do lider: guarda exatamente esse
+      try { docId = salvarPdf_(u.nome, a.data + ' - ' + pessoa.nome + ' - acompanhamento ' + numero + '.pdf', a.pdf); } catch (e) { Logger.log('PDF do navegador nao guardado: ' + e.message); }
+    }
     var novo = {
       id: idNovo, data: a.data, pessoaId: a.pessoaId, lider: u.nome,
       intencao: String(a.intencao || '').trim(), conversado: String(a.conversado || '').trim(),
       gravou: a.gravou ? 'sim' : '', resumo: a.gravou ? String(a.resumo).trim() : '',
-      missao: String(a.missao || '').trim(), resultado: '', criadoEm: new Date().toISOString(), fotos: fotoIds.join(',')
+      missao: String(a.missao || '').trim(), resultado: '', criadoEm: new Date().toISOString(), fotos: fotoIds.join(','), documento: docId
     };
     anexar_('acomps', novo);
-    var documento = true;
-    try {
-      registrarDocumento_(novo.id);
-      if (anterior && String(a.resultadoAnterior || '').trim()) registrarDocumento_(anterior.id); // o documento antigo ganha o resultado
-    } catch (e) { documento = false; Logger.log('Documento nao gerado: ' + e.message); }
-    return { ok: true, id: novo.id, total: acompsDaPessoa_(todos, a.pessoaId).length + 1, documento: documento };
+    var documento = !!docId;
+    if (!docId) { try { documento = !!registrarDocumento_(novo.id); } catch (e) { Logger.log('Documento nao gerado: ' + e.message); } } // plano B: conversor do Google
+    return { ok: true, id: novo.id, total: numero, documento: documento };
   } finally { lock.releaseLock(); }
 }
 
@@ -394,7 +405,25 @@ function api_documento(nome, pin, acompId) {
   return { nome: a.data + ' - ' + (pessoa ? pessoa.nome : 'acompanhamento') + '.pdf', base64: Utilities.base64Encode(blob.getBytes()) };
 }
 
-// Gera o PDF da pessoa. Devolve o arquivo em texto (base64) para o site baixar.
+// Dados do historico de uma pessoa (com as fotos), para o navegador montar o PDF. Mesma regra de acesso do api_pdf.
+function api_dadosPessoa(nome, pin, pessoaId) {
+  var u = autenticar_(nome, pin);
+  var lideres = ler_('lideres'), colabs = ler_('colabs'), acomps = ler_('acomps');
+  var pessoa = colabs.filter(function (p) { return p.id === pessoaId; })[0];
+  if (!pessoa) throw new Error('Pessoa não encontrada.');
+  if (!podeVerPessoa_(u, lideres, colabs, acomps, pessoa)) throw new Error('Você não tem acesso a essa pessoa.');
+  var visiveis = nomesVisiveis_(u, lideres);
+  var dela = acompsDaPessoa_(acomps.filter(function (a) { return u.papel === 'rh' || visiveis.indexOf(a.lider) !== -1; }), pessoaId);
+  return {
+    hoje: hojeStr_(), lider: dela.length ? dela[dela.length - 1].lider : u.nome,
+    pessoa: { nome: pessoa.nome, lojas: pessoa.lojas, cargo: String(pessoa.cargo || '').split(',')[0] },
+    acomps: dela.map(function (a) {
+      return { id: a.id, data: a.data, intencao: a.intencao || '', conversado: a.conversado || '', resumo: a.resumo || '', missao: a.missao || '', resultado: a.resultado || '', fotosUri: fotosComoUri_(a.fotos) };
+    })
+  };
+}
+
+// Gera o PDF da pessoa (plano B: conversor do Google). Devolve o arquivo em texto (base64) para o site baixar.
 function api_pdf(nome, pin, pessoaId) {
   var u = autenticar_(nome, pin);
   var lideres = ler_('lideres'), colabs = ler_('colabs'), acomps = ler_('acomps');

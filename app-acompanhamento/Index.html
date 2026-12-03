@@ -55,6 +55,7 @@ td{padding:6px 8px;border-bottom:1px solid #d5d9e2;vertical-align:top}
 <header><img src="__LOGO__" alt="Tintomax"><button class="sair" id="sair" style="display:none">sair</button></header>
 <main id="app">Carregando…</main>
 
+<script>/*__PDFJS__*/</script>
 <script>
 var S = { nome: '', pin: '', papel: '', dados: null, painel: null, tela: 'novo', msg: '', erro: '', abertas: {}, lideresAbertos: {}, pessoaSel: '', ocupado: false, setores: [], fotos: [] };
 
@@ -190,7 +191,7 @@ function comprimir(file, cb){
       var max = 1400, k = Math.min(1, max / Math.max(img.width, img.height));
       var c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      cb(c.toDataURL('image/jpeg', 0.72));
+      cb(c.toDataURL('image/jpeg', 0.72), c.width, c.height);
     };
     img.src = r.result;
   };
@@ -198,7 +199,7 @@ function comprimir(file, cb){
 }
 function pintarFotos(){
   var el = $('fminis'); if(!el) return;
-  el.innerHTML = S.fotos.map(function(f,i){ return '<div class="mini"><img src="'+f+'"><button data-rf="'+i+'" title="Tirar esta foto">×</button></div>'; }).join('');
+  el.innerHTML = S.fotos.map(function(f,i){ return '<div class="mini"><img src="'+f.uri+'"><button data-rf="'+i+'" title="Tirar esta foto">×</button></div>'; }).join('');
   Array.prototype.forEach.call(el.querySelectorAll('[data-rf]'), function(b){ b.onclick = function(){ S.fotos.splice(Number(b.getAttribute('data-rf')),1); pintarFotos(); }; });
 }
 
@@ -241,8 +242,63 @@ function baixar(base64, nome){
 }
 function gerarPdf(id, btn){
   var txt = btn.textContent; btn.disabled = true; btn.textContent = 'Gerando…';
-  api('api_pdf', S.nome, S.pin, id).then(function(r){ baixar(r.base64, r.nome); btn.disabled=false; btn.textContent=txt; })
-    .catch(function(e){ btn.disabled=false; btn.textContent=txt; aviso(false, e.message); render(); });
+  var fim = function(){ btn.disabled = false; btn.textContent = txt; };
+  api('api_dadosPessoa', S.nome, S.pin, id).then(pdfDoHistorico)
+    .then(function(r){ baixar(r.base64, r.nome); fim(); })
+    .catch(function(){ // plano B: PDF montado pelo Google
+      return api('api_pdf', S.nome, S.pin, id).then(function(r){ baixar(r.base64, r.nome); fim(); });
+    })
+    .catch(function(e){ fim(); aviso(false, e.message); render(); });
+}
+/* ---------- PDF feito no navegador (nao depende do conversor do Google) ---------- */
+function logoJpeg(){
+  var el = document.querySelector('header img');
+  if(!el || !el.complete || !el.naturalWidth) return null;
+  try {
+    var c = document.createElement('canvas'); c.width = el.naturalWidth; c.height = el.naturalHeight;
+    var x = c.getContext('2d'); x.fillStyle = '#EEEEEE'; x.fillRect(0, 0, c.width, c.height); x.drawImage(el, 0, 0);
+    return { bytes: PDFX.deDataUri(c.toDataURL('image/jpeg', 0.9)), w: c.width, h: c.height };
+  } catch(e) { return null; }
+}
+function imgDeUri(uri){
+  return new Promise(function(ok, err){
+    var i = new Image();
+    i.onload = function(){ ok({ bytes: PDFX.deDataUri(uri), w: i.naturalWidth, h: i.naturalHeight }); };
+    i.onerror = function(){ err(new Error('foto inválida')); };
+    i.src = uri;
+  });
+}
+function nomeArq(s){ return String(s).replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function pdfDoAcompanhamento(a){
+  var d0 = S.dados, p = d0.pessoas.filter(function(x){ return x.id === a.pessoaId; })[0], ant = d0.ultimas[a.pessoaId], n = (p.total || 0) + 1;
+  var bytes = PDFX.montar({
+    titulo: 'Relatório de Acompanhamento', logo: logoJpeg(), lider: S.nome, geradoEm: BR(d0.hoje),
+    pessoa: { nome: p.nome, lojas: p.loja, cargo: (p.cargo || '').split(',')[0] },
+    kpis: [[BR(a.data), 'data'], ['nº ' + n, 'acompanhamento'], [S.nome, 'líder']],
+    blocos: [{ numero: n, data: BR(a.data), intencao: a.intencao, anteriorData: ant ? BR(ant.data) : '', anteriorMissao: ant ? ant.missao : '',
+      resultadoAnterior: a.resultadoAnterior, conversado: a.conversado, resumo: a.gravou ? a.resumo : '',
+      fotos: S.fotos.map(function(f){ return { bytes: PDFX.deDataUri(f.uri), w: f.w, h: f.h }; }), missao: a.missao }]
+  });
+  return { nome: nomeArq('Acompanhamento - ' + p.nome + ' - ' + a.data) + '.pdf', base64: PDFX.paraBase64(bytes) };
+}
+function validarLocal(a){
+  var e = [], temFoto = (a.fotos || []).length > 0;
+  if(!a.pessoaId) e.push('Escolha o colaborador.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(a.data || '')) e.push('Coloque a data.');
+  if(!temFoto && !String(a.conversado || '').trim()) e.push('Escreva o que foi conversado (ou anexe a foto das anotações).');
+  if(!temFoto && !String(a.missao || '').trim()) e.push('Escreva a missão de campo dos próximos 15 dias (ou anexe a foto).');
+  if(a.gravou && !String(a.resumo || '').trim()) e.push('Você marcou que gravou: cole o resumo da gravação (ou desmarque).');
+  return e;
+}
+// Historico completo de uma pessoa (gestor/rh): os dados vem do servidor e o PDF e montado aqui.
+function pdfDoHistorico(r){
+  return Promise.all(r.acomps.map(function(a){ return Promise.all((a.fotosUri || []).map(imgDeUri)); })).then(function(fotos){
+    var blocos = r.acomps.map(function(a, i){ return { numero: i + 1, data: BR(a.data), intencao: a.intencao, conversado: a.conversado, resumo: a.resumo, fotos: fotos[i], missao: a.missao, resultado: a.resultado }; });
+    var n = r.acomps.length;
+    var bytes = PDFX.montar({ titulo: 'Relatório de Acompanhamento', logo: logoJpeg(), lider: r.lider, geradoEm: BR(r.hoje),
+      pessoa: r.pessoa, kpis: [[n, 'acompanhamentos'], [n ? BR(r.acomps[0].data) : '-', 'primeiro'], [n ? BR(r.acomps[n - 1].data) : '-', 'último']], blocos: blocos });
+    return { nome: nomeArq('Acompanhamento - ' + r.pessoa.nome) + '.pdf', base64: PDFX.paraBase64(bytes) };
+  });
 }
 function abrirDoc(id, btn){
   var txt = btn.textContent; btn.disabled = true; btn.textContent = '…';
@@ -262,27 +318,31 @@ function ligar(){
     pintarFotos();
     $('ff').onchange = function(){
       var arq = Array.prototype.slice.call($('ff').files || []), vagas = 4 - S.fotos.length;
-      arq.slice(0, Math.max(0, vagas)).forEach(function(f){ comprimir(f, function(uri){ S.fotos.push(uri); pintarFotos(); }); });
+      arq.slice(0, Math.max(0, vagas)).forEach(function(f){ comprimir(f, function(uri, w, h){ S.fotos.push({ uri: uri, w: w, h: h }); pintarFotos(); }); });
       $('ff').value = '';
     };
     $('fg').onchange = function(){ $('fres').style.display = $('fg').checked ? '' : 'none'; };
     $('fsalvar').onclick = function(){
-      var b=$('fsalvar'); b.disabled=true;
+      var b = $('fsalvar');
       var a = { pessoaId:$('fp').value, data:$('fd').value, intencao:$('fi').value, conversado:$('fc').value,
         gravou:$('fg').checked, resumo:$('fr').value, missao:$('fm').value, resultadoAnterior: $('fra') ? $('fra').value : '',
-        fotos: S.fotos.map(function(u){ return u.split(',')[1]; }) };
-      var pid = a.pessoaId;
+        fotos: S.fotos.map(function(f){ return f.uri.split(',')[1]; }) };
+      var pid = a.pessoaId, erros = validarLocal(a);
+      if(erros.length){ aviso(false, erros.join(' ')); var f0 = a; render(); restaurar(f0); return; }
+      b.disabled = true; b.textContent = 'Gerando o PDF…';
+      var pdf = null;
+      try { pdf = pdfDoAcompanhamento(a); } catch(e) { pdf = null; }   // o PDF sai aqui, sem depender do Google
+      if(pdf){ baixar(pdf.base64, pdf.nome); a.pdf = pdf.base64; }
       api('api_salvarAcomp', S.nome, S.pin, a)
-        .then(function(r){ // salvou: baixa o PDF deste acompanhamento
-          return api('api_documento', S.nome, S.pin, r.id).catch(function(e){ return { erro: e.message }; });
+        .then(function(){
+          voltarAoInicio(pdf ? 'Acompanhamento salvo e PDF baixado. Para fazer outro, escolha o setor e o seu nome.'
+            : 'Acompanhamento salvo. O PDF não pôde ser feito neste aparelho: o gestor já tem o registro. Para fazer outro, escolha o setor e o seu nome.');
         })
-        .then(function(doc){ // e volta para o comeco (escolher setor e nome), sem guardar nada na tela
-          var gerou = doc && doc.base64;
-          if(gerou) baixar(doc.base64, doc.nome);
-          voltarAoInicio(gerou ? 'Acompanhamento salvo e PDF baixado. Para fazer outro, escolha o setor e o seu nome.'
-            : 'Acompanhamento salvo, mas o PDF não gerou agora. O gestor já tem o registro. Para fazer outro, escolha o setor e o seu nome.');
-        })
-        .catch(function(e){ b.disabled=false; S.pessoaSel=pid; aviso(false,e.message); var f=a; render(); restaurar(f); });
+        .catch(function(e){
+          b.disabled = false; S.pessoaSel = pid;
+          aviso(false, (pdf ? 'O PDF foi baixado, mas o acompanhamento NÃO foi registrado: ' : '') + e.message + (pdf ? ' Toque em Salvar de novo.' : ''));
+          var f = a; render(); restaurar(f);
+        });
     };
   }
 }

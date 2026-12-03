@@ -326,18 +326,39 @@ t('documento: cada acompanhamento salvo vira um PDF na pasta do lider, ligado na
   assert.ok(app.ultimoHtml.includes('primeira conversa') && app.ultimoHtml.includes('Acompanhamento 1') && app.ultimoHtml.includes('nº 1'));
 });
 
-t('documento: ao receber o resultado, o documento do acompanhamento anterior e refeito (o antigo vai para a lixeira)', () => {
+t('PDF feito no navegador: o servidor guarda exatamente esse arquivo (sem usar o conversor do Google) e o gestor abre o mesmo', () => {
   const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
   const ana = app.ler_('colabs').find((c) => c.nome === 'Ana Apoio Teste');
-  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'primeira', missao: 'fazer curso' });
-  const antigo = app.ler_('acomps')[0].documento;
-  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-24', conversado: 'segunda', missao: 'atender', resultadoAnterior: 'concluiu o curso' });
-  const linhas = app.ler_('acomps');
-  const novoDoc1 = linhas.find((l) => l.conversado === 'primeira').documento;
-  assert.notEqual(novoDoc1, antigo);
-  assert.equal(app.arquivos[Number(String(antigo).slice(5)) - 1].lixo, true);
-  assert.ok(Buffer.from(app.arquivos[Number(String(novoDoc1).slice(5)) - 1].bytes).toString().startsWith('%PDF'));
-  assert.ok(linhas.find((l) => l.conversado === 'segunda').documento);
+  const pdf = Buffer.from('%PDF-1.4\nFEITO-NO-NAVEGADOR ' + 'x'.repeat(200)).toString('base64');
+  app.ultimoHtml = '';
+  const r = app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'a', missao: 'b', pdf });
+  assert.equal(r.documento, true);
+  assert.equal(app.ultimoHtml, '', 'nao devia ter usado o conversor do Google');
+  const linha = app.ler_('acomps')[0];
+  const f = app.arquivos[Number(String(linha.documento).slice(5)) - 1];
+  assert.equal(f.pasta, 'Lia Supervisora Teste'); assert.ok(f.nome.includes('2026-11-10 - Ana Apoio Teste - acompanhamento 1'));
+  assert.equal(Buffer.from(f.bytes).toString('base64'), pdf);
+  assert.equal(app.api_documento('Gil Gestor Teste', pinDe(app, 'Gil Gestor Teste'), linha.id).base64, pdf);
+  // PDF invalido nao quebra o salvamento: cai no plano B
+  const r2 = app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-24', conversado: 'c', missao: 'd', resultadoAnterior: 'fez', pdf: Buffer.from('nao e pdf nenhum, so texto grande '.repeat(5)).toString('base64') });
+  assert.equal(r2.ok, true); assert.equal(r2.documento, true);
+  assert.ok(app.ultimoHtml.length > 0, 'plano B do conversor');
+  // o documento do primeiro acompanhamento continua o mesmo (nao e refeito)
+  assert.equal(app.ler_('acomps').find((l) => l.conversado === 'a').documento, linha.documento);
+});
+
+t('historico da pessoa para o navegador montar o PDF: gestor e dono recebem (com fotos), outro lider nao', () => {
+  const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
+  const ana = app.ler_('colabs').find((c) => c.nome === 'Ana Apoio Teste');
+  const foto = Buffer.from('FOTO-1').toString('base64');
+  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'a', missao: 'b' });
+  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-24', conversado: 'c', missao: 'd', fotos: [foto], resultadoAnterior: 'fez' });
+  const r = app.api_dadosPessoa('Gil Gestor Teste', pinDe(app, 'Gil Gestor Teste'), ana.id);
+  assert.equal(r.pessoa.nome, 'Ana Apoio Teste'); assert.equal(r.lider, 'Lia Supervisora Teste');
+  assert.deepEqual(Array.from(r.acomps.map((x) => x.data)), ['2026-11-10', '2026-11-24']);
+  assert.equal(r.acomps[0].resultado, 'fez'); assert.ok(r.acomps[1].fotosUri[0].startsWith('data:image/jpeg;base64,' + foto));
+  assert.equal(app.api_dadosPessoa('Lia Supervisora Teste', pin, ana.id).acomps.length, 2);
+  assert.throws(() => app.api_dadosPessoa('Leo Multiplicador Teste', pinDe(app, 'Leo Multiplicador Teste'), ana.id), /não tem acesso/);
 });
 
 t('documento: gestor e rh abrem; lider de outro grupo nao; sem documento gerado, o app gera na hora', () => {
