@@ -44,6 +44,16 @@ function carregarApp(arquivos, opcoes) {
     Object.keys(opcoes.fechamento).forEach((nome) => { const sh = fech.insertSheet(nome); opcoes.fechamento[nome].forEach((l) => sh.appendRow(l)); });
     props.FECHAMENTO_IDS = 'fech-xlsx';
   }
+  const arquivoFalso = (id, f) => ({ getId: () => id, getBlob: () => ({ getBytes: () => f.bytes, getContentType: () => f.tipo }), setTrashed: () => { f.lixo = true; } });
+  const pastaFalsa = (nome) => {
+    const filhas = {};
+    const p = { nome, getId: () => 'pasta-' + nome,
+      createFile: (blob) => { arquivos_.push(blob); const id = 'foto-' + arquivos_.length; blob.pasta = nome; return arquivoFalso(id, blob); },
+      createFolder: (n) => (filhas[n] = pastaFalsa(n)),
+      getFoldersByName: (n) => { const l = filhas[n] ? [filhas[n]] : []; let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; } };
+    return p;
+  };
+  const raizFotos = pastaFalsa('raiz');
   const ctx = {
     console,
     SpreadsheetApp: {
@@ -61,17 +71,18 @@ function carregarApp(arquivos, opcoes) {
     },
     HtmlService: {
       XFrameOptionsMode: { ALLOWALL: 'ALLOWALL' },
-      createHtmlOutput: (html) => { ctx.ultimoHtml = html; return { html, getBlob: () => ({ getAs: () => ({ getBytes: () => Buffer.from('%PDF-FALSO ' + html.length) }) }) }; },
+      createHtmlOutput: (html) => { ctx.ultimoHtml = html; return { html, getBlob: () => ({ getAs: () => ({ nome: '', setName(n) { this.nome = n; }, getContentType: () => 'application/pdf', get bytes() { return Buffer.from('%PDF-FALSO ' + html.length); }, tipo: 'application/pdf', getBytes() { return this.bytes; } }) }) }; },
     },
     Logger: { log() {} },
     DriveApp: {
-      createFolder: () => ({ getId: () => 'pasta-fotos', createFile: (blob) => { const id = 'foto-' + (arquivos_.length + 1); arquivos_.push(blob); return { getId: () => id }; } }),
-      getFolderById: () => ({ getId: () => 'pasta-fotos', createFile: (blob) => { const id = 'foto-' + (arquivos_.length + 1); arquivos_.push(blob); return { getId: () => id }; } }),
+      createFolder: (nome) => pastaFalsa(nome),
+      getFolderById: () => raizFotos,
       getFileById: (id) => {
-      if (/^foto-\d+$/.test(id)) { const blob = arquivos_[Number(id.slice(5)) - 1]; return { getBlob: () => ({ getBytes: () => blob.bytes, getContentType: () => blob.tipo }) }; }
-      if (id !== 'fech-xlsx' && id !== 'fechamento-teste') throw new Error('Sem acesso ao arquivo ' + id);
-      return { getMimeType: () => (id === 'fech-xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/vnd.google-apps.spreadsheet'), setTrashed: () => lixeira.push(id) };
-    } },
+        if (/^foto-\d+$/.test(id)) { const f = arquivos_[Number(id.slice(5)) - 1]; return arquivoFalso(id, f); }
+        if (id !== 'fech-xlsx' && id !== 'fechamento-teste') throw new Error('Sem acesso ao arquivo ' + id);
+        return { getMimeType: () => (id === 'fech-xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/vnd.google-apps.spreadsheet'), setTrashed: () => lixeira.push(id) };
+      },
+    },
     UrlFetchApp: { fetch: () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ id: 'fechamento-teste' }) }) },
     ScriptApp: {
       getOAuthToken: () => 'token-falso',
@@ -82,7 +93,7 @@ function carregarApp(arquivos, opcoes) {
   };
   vm.createContext(ctx);
   arquivos.forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f }));
-  ctx.ss = ss; ctx.lixeira = lixeira; ctx.gatilhos = gatilhos;
+  ctx.ss = ss; ctx.lixeira = lixeira; ctx.gatilhos = gatilhos; ctx.arquivos = arquivos_;
   return ctx;
 }
 

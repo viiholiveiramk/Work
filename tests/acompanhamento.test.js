@@ -205,6 +205,15 @@ t('fechamento: usa a ULTIMA aba com tabela (pula "Resumo"), converte o Excel, ap
   assert.ok(setores.includes('Sul Joinville') && setores.includes('Sul Praias'));
 });
 
+t('fechamento: acha a loja pela coluna, por outra coluna da linha ou pelo titulo de secao', () => {
+  const nomes = (r) => r.pessoas.map((p) => p.nome + '|' + L.setorDasLojas_(L.lojasDe_(p.equipe)));
+  assert.deepEqual(nomes(L.lerFechamento_([['Loja', 'Nome', 'Cargo'], ['LOJA 07', 'ANA SOUZA', 'APOIO COMERCIAL'], [12, 'BETO LIMA', 'MULTIPLICADOR DE CAIXA']])), ['Ana Souza|Sul Joinville', 'Beto Lima|Sul Praias']);
+  assert.deepEqual(nomes(L.lerFechamento_([['Nome', 'Cargo', 'Salario'], ['LOJA 07', '', ''], ['ANA SOUZA', 'APOIO COMERCIAL', 1], ['', '', ''], ['LOJA 12', '', ''], ['BETO LIMA', 'MULTIPLICADOR DE CAIXA', 2]])), ['Ana Souza|Sul Joinville', 'Beto Lima|Sul Praias']);
+  assert.deepEqual(nomes(L.lerFechamento_([['Loja', 'Nome', 'Cargo', 'Empresa'], ['', 'ANA SOUZA', 'APOIO COMERCIAL', 'TINTOMAX LOJA 05']])), ['Ana Souza|Sul Joinville']);
+  const r = L.lerFechamento_([['Nome', 'Cargo'], ['ANA SOUZA', 'APOIO COMERCIAL'], ['BETO LIMA', 'APOIO COMERCIAL']]);
+  assert.equal(L.resumoDoFechamento_(r.pessoas).semLoja, 2);
+});
+
 t('diagnostico do fechamento: mostra aba, colunas e contagens, sem nomes nem valores', () => {
   const app = carregarApp(arqs, { factorial: FACTORIAL_TESTE, fechamento: FECHAMENTO_TESTE });
   app.prepararPlanilha();
@@ -260,6 +269,60 @@ t('planilha criada antes da coluna "fotos": o cabecalho e completado ao salvar',
   app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'x', missao: 'y', fotos: [Buffer.from('f').toString('base64')] });
   assert.equal(app.ss.abas.Acompanhamentos.linhas[0][11], 'fotos');
   assert.equal(String(app.ler_('acomps')[0].fotos).split(',').length, 1);
+});
+
+t('documento: cada acompanhamento salvo vira um PDF na pasta do lider, ligado na planilha', () => {
+  const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
+  const ana = app.ler_('colabs').find((c) => c.nome === 'Ana Apoio Teste');
+  const r = app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'primeira conversa', missao: 'fazer curso' });
+  assert.equal(r.documento, true);
+  const linha = app.ler_('acomps')[0];
+  assert.ok(String(linha.documento).startsWith('foto-'));
+  const f = app.arquivos[Number(String(linha.documento).slice(5)) - 1];
+  assert.equal(f.pasta, 'Lia Supervisora Teste'); assert.ok(f.nome.includes('2026-11-10 - Ana Apoio Teste - acompanhamento 1'));
+  assert.ok(app.ultimoHtml.includes('primeira conversa') && app.ultimoHtml.includes('Acompanhamento 1') && app.ultimoHtml.includes('nº 1'));
+});
+
+t('documento: ao receber o resultado, o documento do acompanhamento anterior e refeito (o antigo vai para a lixeira)', () => {
+  const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
+  const ana = app.ler_('colabs').find((c) => c.nome === 'Ana Apoio Teste');
+  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'primeira', missao: 'fazer curso' });
+  const antigo = app.ler_('acomps')[0].documento;
+  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-24', conversado: 'segunda', missao: 'atender', resultadoAnterior: 'concluiu o curso' });
+  const linhas = app.ler_('acomps');
+  const novoDoc1 = linhas.find((l) => l.conversado === 'primeira').documento;
+  assert.notEqual(novoDoc1, antigo);
+  assert.equal(app.arquivos[Number(String(antigo).slice(5)) - 1].lixo, true);
+  assert.ok(Buffer.from(app.arquivos[Number(String(novoDoc1).slice(5)) - 1].bytes).toString().startsWith('%PDF'));
+  assert.ok(linhas.find((l) => l.conversado === 'segunda').documento);
+});
+
+t('documento: gestor e rh abrem; lider de outro grupo nao; sem documento gerado, o app gera na hora', () => {
+  const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
+  const ana = app.ler_('colabs').find((c) => c.nome === 'Ana Apoio Teste');
+  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'x', missao: 'y' });
+  const acomp = app.ler_('acomps')[0];
+  assert.ok(Buffer.from(app.api_documento('Lia Supervisora Teste', pin, acomp.id).base64, 'base64').toString().startsWith('%PDF'));
+  assert.ok(app.api_documento('Gil Gestor Teste', pinDe(app, 'Gil Gestor Teste'), acomp.id).nome.includes('Ana Apoio Teste'));
+  assert.ok(app.api_documento('Rita RH Teste', pinDe(app, 'Rita RH Teste'), acomp.id).base64);
+  assert.throws(() => app.api_documento('Leo Multiplicador Teste', pinDe(app, 'Leo Multiplicador Teste'), acomp.id), /não tem acesso/);
+  app.atualizarCampo_('acomps', acomp._linha, 'documento', ''); // simula documento que nao foi gerado
+  assert.ok(app.api_documento('Lia Supervisora Teste', pin, acomp.id).base64);
+  assert.ok(String(app.ler_('acomps')[0].documento).startsWith('foto-'));
+});
+
+t('painel do gestor lista os documentos: recentes (com nome e lider) e as datas de cada pessoa', () => {
+  const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
+  const ana = app.ler_('colabs').find((c) => c.nome === 'Ana Apoio Teste');
+  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'a', missao: 'b' });
+  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-24', conversado: 'c', missao: 'd', fotos: [Buffer.from('f').toString('base64')] });
+  const p = app.api_painel('Gil Gestor Teste', pinDe(app, 'Gil Gestor Teste'));
+  assert.equal(p.recentes.length, 2);
+  assert.equal(p.recentes[0].data, '2026-11-24'); assert.equal(p.recentes[0].pessoa, 'Ana Apoio Teste'); assert.equal(p.recentes[0].lider, 'Lia Supervisora Teste'); assert.equal(p.recentes[0].fotos, 1);
+  const pessoa = p.lideres.find((l) => l.nome === 'Lia Supervisora Teste').pessoas.find((x) => x.id === ana.id);
+  assert.deepEqual(Array.from(pessoa.docs.map((d) => d.data)), ['2026-11-24', '2026-11-10']);
+  // quem nao e gestor de ninguem nao ve documentos de outros no painel (o painel nem abre)
+  assert.throws(() => app.api_painel('Leo Multiplicador Teste', pinDe(app, 'Leo Multiplicador Teste')), /só para gestores/);
 });
 
 t('projeto independente (fora da planilha) cria a propria planilha', () => {

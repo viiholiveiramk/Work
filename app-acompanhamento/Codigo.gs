@@ -5,7 +5,7 @@ var ABAS = { lideres: 'Lideres', colabs: 'Colaboradores', acomps: 'Acompanhament
 var CAB = {
   lideres: ['nome', 'pin', 'papel', 'gestor', 'setor', 'lojas'],
   colabs: ['id', 'nome', 'cargo', 'lojas', 'setor', 'responsavel', 'ativo'],
-  acomps: ['id', 'data', 'pessoaId', 'lider', 'intencao', 'conversado', 'gravou', 'resumo', 'missao', 'resultado', 'criadoEm', 'fotos']
+  acomps: ['id', 'data', 'pessoaId', 'lider', 'intencao', 'conversado', 'gravou', 'resumo', 'missao', 'resultado', 'criadoEm', 'fotos', 'documento']
 };
 // Fonte principal: os fechamentos mensais (Excel no Drive). Vale a ULTIMA aba que tiver a tabela de pessoas.
 // Pode ser trocada na propriedade FECHAMENTO_IDS (codigos separados por virgula) e, se quiser uma aba especifica, FECHAMENTO_ABA.
@@ -206,6 +206,7 @@ function diagnosticarFechamento() {
       : 'NÃO achei tabela com colunas Nome e Cargo. Abas vistas: ' + (d.abasVistas || []).join(', ')));
     if (d.ok) {
       out.push('  Por cargo: ' + Object.keys(d.resumo.porCargo).sort().map(function (k) { return k + ' (' + d.resumo.porCargo[k] + ')'; }).join('; '));
+      out.push('  Sem loja identificada: ' + d.resumo.semLoja + ' de ' + d.pessoas + ' (essas ficam em "Base (apoio)" ou "Gestão e RH")');
       out.push('  Por setor: ' + Object.keys(d.resumo.porSetor).sort().map(function (k) { return k + ' (' + d.resumo.porSetor[k] + ')'; }).join('; '));
     }
   });
@@ -250,7 +251,37 @@ function fotosComoUri_(idsTexto) {
   });
 }
 
-function contaFotos_(idsTexto) { return String(idsTexto || '').split(',').filter(function (x) { return x.trim(); }).length; }
+function contaFotos_(idsTexto) { return contaIds_(idsTexto); }
+
+// ---------- documentos (cada acompanhamento salvo vira um PDF guardado no Drive e listado no painel do gestor) ----------
+function pastaDocs_(liderNome) {
+  var props = PropertiesService.getScriptProperties();
+  var raiz = null, id = props.getProperty('DOCS_PASTA_ID');
+  if (id) { try { raiz = DriveApp.getFolderById(id); } catch (e) { raiz = null; } }
+  if (!raiz) { raiz = DriveApp.createFolder('Acompanhamentos Tintomax - documentos'); props.setProperty('DOCS_PASTA_ID', raiz.getId()); }
+  var it = raiz.getFoldersByName(liderNome);
+  return it.hasNext() ? it.next() : raiz.createFolder(liderNome);
+}
+
+// Gera (ou refaz) o PDF de UM acompanhamento e guarda na pasta do lider. Nao deixa o salvamento falhar se o PDF der erro.
+function registrarDocumento_(acompId) {
+  var todos = ler_('acomps');
+  var a = todos.filter(function (x) { return x.id === acompId; })[0];
+  if (!a) return '';
+  var pessoa = ler_('colabs').filter(function (p) { return p.id === a.pessoaId; })[0];
+  if (!pessoa) return '';
+  var meus = acompsDaPessoa_(todos.filter(function (x) { return x.lider === a.lider; }), a.pessoaId);
+  var numeros = {}; meus.forEach(function (x, i) { numeros[x.id] = i + 1; });
+  a.fotosUri = fotosComoUri_(a.fotos);
+  var html = htmlRelatorio_(pessoa, [a], a.lider, (typeof LOGO_B64 !== 'undefined' ? LOGO_B64 : ''), hojeStr_(),
+    { numeros: numeros, kpis: [[dataBR_(a.data), 'data'], ['nº ' + numeros[a.id], 'acompanhamento'], [a.lider, 'líder']] });
+  var blob = HtmlService.createHtmlOutput(html).getBlob().getAs('application/pdf');
+  blob.setName(a.data + ' - ' + pessoa.nome + ' - acompanhamento ' + numeros[a.id] + '.pdf');
+  if (a.documento) { try { DriveApp.getFileById(a.documento).setTrashed(true); } catch (e) { /* ja apagado */ } }
+  var id = pastaDocs_(a.lider).createFile(blob).getId();
+  atualizarCampo_('acomps', a._linha, 'documento', id);
+  return id;
+}
 
 // ---------- acesso (nome + PIN) ----------
 function autenticar_(nome, pin) {
@@ -328,7 +359,12 @@ function api_salvarAcomp(nome, pin, a) {
       missao: String(a.missao || '').trim(), resultado: '', criadoEm: new Date().toISOString(), fotos: fotoIds.join(',')
     };
     anexar_('acomps', novo);
-    return { ok: true, id: novo.id, total: acompsDaPessoa_(todos, a.pessoaId).length + 1 };
+    var documento = true;
+    try {
+      registrarDocumento_(novo.id);
+      if (anterior && String(a.resultadoAnterior || '').trim()) registrarDocumento_(anterior.id); // o documento antigo ganha o resultado
+    } catch (e) { documento = false; Logger.log('Documento nao gerado: ' + e.message); }
+    return { ok: true, id: novo.id, total: acompsDaPessoa_(todos, a.pessoaId).length + 1, documento: documento };
   } finally { lock.releaseLock(); }
 }
 
@@ -336,6 +372,20 @@ function api_painel(nome, pin) {
   var u = autenticar_(nome, pin);
   if (!ehGestor_(u)) throw new Error('O painel é só para gestores.');
   return painelGestor_(u, ler_('lideres'), ler_('colabs'), ler_('acomps'), hojeStr_());
+}
+
+// Abre o documento de UM acompanhamento (o do proprio lider, ou de qualquer lider que o gestor/rh enxergue).
+function api_documento(nome, pin, acompId) {
+  var u = autenticar_(nome, pin);
+  var a = ler_('acomps').filter(function (x) { return x.id === acompId; })[0];
+  if (!a) throw new Error('Acompanhamento não encontrado.');
+  if (u.papel !== 'rh' && nomesVisiveis_(u, ler_('lideres')).indexOf(a.lider) === -1) throw new Error('Você não tem acesso a esse documento.');
+  var fileId = a.documento;
+  if (!fileId) fileId = registrarDocumento_(a.id);
+  if (!fileId) throw new Error('Não consegui gerar o documento.');
+  var blob = DriveApp.getFileById(fileId).getBlob();
+  var pessoa = ler_('colabs').filter(function (p) { return p.id === a.pessoaId; })[0];
+  return { nome: a.data + ' - ' + (pessoa ? pessoa.nome : 'acompanhamento') + '.pdf', base64: Utilities.base64Encode(blob.getBytes()) };
 }
 
 // Gera o PDF da pessoa. Devolve o arquivo em texto (base64) para o site baixar.

@@ -30,6 +30,16 @@ Tudo fica numa planilha Google que só você (RH) abre. As pessoas vêm do fecha
 ## Atualizar a lista
 Rode **atualizarColaboradores** quando quiser (sai na hora, sem esperar as 5h). PIN, papel e gestor que você editou na aba Lideres, e o `responsavel` que você digitou na aba Colaboradores, **não se perdem**.
 
+## Documentos dos acompanhamentos (painel do gestor)
+- Cada acompanhamento salvo gera um **documento em PDF**, guardado numa pasta privada do Drive ("Acompanhamentos Tintomax - documentos", com uma subpasta por responsável). O nome do arquivo é `data - pessoa - acompanhamento n.pdf`.
+- No **painel do gestor** aparece **"Últimos documentos"** (os 8 mais recentes, com pessoa e responsável) e, ao abrir um líder, as **datas de cada acompanhamento** de cada pessoa. É só tocar para abrir o documento. **Tudo** baixa o relatório com o histórico completo da pessoa.
+- Quando o líder registra o resultado da missão no acompanhamento seguinte, o documento anterior é **refeito** com o resultado.
+- O líder também abre os próprios documentos, no histórico da aba "Minha equipe".
+- Se o PDF falhar na hora de salvar, o acompanhamento é salvo mesmo assim, e o documento é gerado na primeira vez que alguém abrir.
+
+## Se só aparecem poucos setores
+Os setores vêm da **loja** de cada responsável. Se aparecerem só "Gestão e RH" e "Base (apoio)", o app não achou a loja no fechamento. Confira na aba **Lideres** se a coluna `lojas` está preenchida e rode **diagnosticarFechamento**: ela diz a aba e as colunas lidas e quantas pessoas ficaram "sem loja identificada". O app procura a loja na coluna Loja/Setor/Equipe, em qualquer célula da linha com "Loja nn" e em linhas de título de seção ("LOJA 07" acima das pessoas).
+
 ## Fotos das anotações
 - No formulário, **"Anotou à mão? Anexe a foto"**: o líder tira foto da folha (até 4). Com foto, **o texto digitado deixa de ser obrigatório**.
 - A foto é reduzida no celular (cabe bem em poucos segundos) e vai para uma **pasta privada do Drive** da conta que publicou o app ("Acompanhamentos Tintomax - fotos"). Só o app e essa conta enxergam.

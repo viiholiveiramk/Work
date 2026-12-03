@@ -139,7 +139,7 @@ function htmlPessoas(){
       '<button class="btn sec peq" data-pdf="'+E(p.id)+'">Gerar PDF</button> ' +
       (hist.length?'<button class="btn sec peq" data-hist="'+E(p.id)+'">'+(S.abertas[p.id]?'Esconder':'Ver')+' histórico</button>':'')+'</div>' +
       (S.abertas[p.id] ? '<div class="hist">'+hist.map(function(a){ var txt = a.conversado ? (a.conversado.length>140?a.conversado.slice(0,140)+'…':a.conversado) : '(anotações na foto)';
-        return '<div><b>'+BR(a.data)+'</b>'+(a.fotos?' 📷 '+a.fotos:'')+' — '+E(txt)+'<br><span class="sub">'+(a.missao?'Missão: '+E(a.missao):'')+(a.resultado?' <b>→ Resultado:</b> '+E(a.resultado):'')+'</span></div>'; }).join('')+'</div>' : '') +
+        return '<div><b>'+BR(a.data)+'</b>'+(a.fotos?' 📷 '+a.fotos:'')+' — '+E(txt)+'<br><span class="sub">'+(a.missao?'Missão: '+E(a.missao):'')+(a.resultado?' <b>→ Resultado:</b> '+E(a.resultado):'')+'</span> <button class="btn sec peq" data-doc="'+E(a.id)+'">Documento</button></div>'; }).join('')+'</div>' : '') +
       '</div>';
   });
   return h;
@@ -204,13 +204,18 @@ function htmlPainel(){
     '<div class="kpi"><div class="v">'+t.acompanhamentosMes+'</div><div class="t">acompanhamentos no mês</div></div>' +
     '<div class="kpi al"><div class="v">'+t.atrasados+'</div><div class="t">atrasados</div></div>' +
     '<div class="kpi al"><div class="v">'+t.nunca+'</div><div class="t">nunca acompanhados</div></div></div>';
+  if(p.recentes && p.recentes.length){
+    h += '<div class="card"><h2>Últimos documentos</h2>' + p.recentes.map(function(d){
+      return '<div class="linha" style="margin-bottom:6px"><div><b>'+E(d.pessoa)+'</b><br><span class="sub">'+BR(d.data)+' · '+E(d.lider)+(d.fotos?' · 📷 '+d.fotos:'')+'</span></div><button class="btn sec peq" data-doc="'+E(d.id)+'">Abrir</button></div>';
+    }).join('') + '</div>';
+  }
   p.lideres.forEach(function(l){
     var r = l.resumo, aberto = S.lideresAbertos[l.nome];
     h += '<div class="card"><div class="linha"><div><div class="nome">'+E(l.nome)+'</div><div class="sub">'+r.pessoas+' pessoas · '+r.acompanhamentosMes+' no mês · '+r.emDia+' em dia · '+r.atrasados+' atrasados · '+r.nunca+' sem acompanhamento</div></div>' +
       '<button class="btn sec peq" data-lider="'+E(l.nome)+'">'+(aberto?'Esconder':'Ver pessoas')+'</button></div>';
     if(aberto){
       h += '<table style="margin-top:8px"><tr><th>Pessoa</th><th>Qtd</th><th>Último</th><th></th></tr>' +
-        l.pessoas.map(function(x){ return '<tr><td>'+E(x.nome)+'<br><span class="sub">'+E(x.loja)+'</span></td><td>'+x.total+'</td><td>'+(x.ultimo?BR(x.ultimo):'—')+'<br>'+chipStatus(x)+'</td><td><button class="btn sec peq" data-pdf="'+E(x.id)+'">PDF</button></td></tr>'; }).join('') + '</table>';
+        l.pessoas.map(function(x){ return '<tr><td>'+E(x.nome)+'<br><span class="sub">'+E(x.loja)+'</span></td><td>'+x.total+'</td><td>'+(x.ultimo?BR(x.ultimo):'—')+'<br>'+chipStatus(x)+'</td><td><button class="btn sec peq" data-pdf="'+E(x.id)+'">Tudo</button></td></tr>'+(x.docs&&x.docs.length?'<tr><td colspan="4" style="border-bottom:1px solid #d5d9e2"><span class="sub">Documentos:</span> '+x.docs.map(function(d){ return '<button class="btn sec peq" style="margin:2px" data-doc="'+E(d.id)+'">'+BR(d.data).slice(0,5)+(d.fotos?' 📷':'')+'</button>'; }).join('')+'</td></tr>':''); }).join('') + '</table>';
     }
     h += '</div>';
   });
@@ -229,8 +234,14 @@ function gerarPdf(id, btn){
   api('api_pdf', S.nome, S.pin, id).then(function(r){ baixar(r.base64, r.nome); btn.disabled=false; btn.textContent=txt; })
     .catch(function(e){ btn.disabled=false; btn.textContent=txt; aviso(false, e.message); render(); });
 }
+function abrirDoc(id, btn){
+  var txt = btn.textContent; btn.disabled = true; btn.textContent = '…';
+  api('api_documento', S.nome, S.pin, id).then(function(r){ baixar(r.base64, r.nome); btn.disabled=false; btn.textContent=txt; })
+    .catch(function(e){ btn.disabled=false; btn.textContent=txt; aviso(false, e.message); render(); });
+}
 function ligar(){
   var q = function(sel, fn){ Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
+  q('[data-doc]', function(b){ b.onclick = function(){ abrirDoc(b.getAttribute('data-doc'), b); }; });
   q('[data-pdf]', function(b){ b.onclick = function(){ gerarPdf(b.getAttribute('data-pdf'), b); }; });
   q('[data-hist]', function(b){ b.onclick = function(){ var id=b.getAttribute('data-hist'); S.abertas[id]=!S.abertas[id]; render(); }; });
   q('[data-novo]', function(b){ b.onclick = function(){ S.pessoaSel=b.getAttribute('data-novo'); S.tela='novo'; S.msg=''; S.erro=''; render(); }; });

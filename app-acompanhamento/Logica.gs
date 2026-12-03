@@ -169,17 +169,30 @@ function lerFechamento_(m) {
     var iCargo = acharColuna_(cel, /^(cargo|funcao|emprego)\b/);
     if (iNome < 0 || iCargo < 0) continue;
     var iLoja = acharColuna_(cel, /^(loja|setor|equipe|filial|unidade|departamento|local|centro de custo)\b/);
-    var pessoas = [];
+    var pessoas = [], secao = '';
+    var ehLojaTexto = function (v) { return /loja\s*0*\d+/i.test(String(v == null ? '' : v)); };
     for (var r = i + 1; r < m.length; r++) {
       var nome = String(m[r][iNome] == null ? '' : m[r][iNome]).trim();
       var cargo = String(m[r][iCargo] == null ? '' : m[r][iCargo]).trim();
-      if (!nome || !cargo || /^(sub)?total\b/i.test(norm_(nome)) || nome.split(' ').length < 2) continue;
+      // linha de titulo de secao ("LOJA 07" sozinha, sem cargo): vale para as pessoas abaixo ate o proximo titulo
+      if (!cargo) {
+        var tit = m[r].filter(function (v) { return ehLojaTexto(v); })[0];
+        if (tit !== undefined) secao = String(tit);
+        else if (!nome && m[r].every(function (v) { return String(v == null ? '' : v).trim() === ''; })) { /* linha em branco: mantem a secao */ }
+        continue;
+      }
+      if (!nome || /^(sub)?total\b/i.test(norm_(nome)) || nome.split(' ').length < 2) continue;
       var equipe = '';
       if (iLoja >= 0) {
         var v = m[r][iLoja];
-        equipe = (typeof v === 'number' || /^\d{1,2}$/.test(String(v).trim())) ? 'Loja ' + v : String(v == null ? '' : v).trim();
-      } else {
-        for (var c = 0; c < m[r].length; c++) { if (/loja\s*0*\d+/i.test(String(m[r][c]))) { equipe = String(m[r][c]); break; } }
+        var texto = (typeof v === 'number' || /^\d{1,2}$/.test(String(v).trim())) ? 'Loja ' + v : String(v == null ? '' : v).trim();
+        if (lojasDe_(texto).length) equipe = texto; else equipe = '';
+        var bruto = texto;
+      }
+      if (!equipe) { // 2) qualquer celula da linha com "Loja nn"; 3) titulo de secao acima; 4) o texto da coluna (ex.: Financeiro)
+        for (var c = 0; c < m[r].length; c++) { if (c !== iNome && ehLojaTexto(m[r][c])) { equipe = String(m[r][c]); break; } }
+        if (!equipe && secao) equipe = secao;
+        if (!equipe && typeof bruto === 'string') equipe = bruto;
       }
       pessoas.push({ nome: nomeBonito_(nome), cargo: cargo, equipe: equipe });
     }
@@ -191,12 +204,13 @@ function lerFechamento_(m) {
 
 // Resumo sem nomes: quantos por cargo e por setor (para conferir se o app entendeu o fechamento).
 function resumoDoFechamento_(pessoas) {
-  var porCargo = {}, porSetor = {};
+  var porCargo = {}, porSetor = {}, semLoja = 0;
   pessoas.forEach(function (p) {
+    if (!lojasDe_(p.equipe).length) semLoja++;
     var c = p.cargo.toUpperCase(); porCargo[c] = (porCargo[c] || 0) + 1;
     var s = setorDasLojas_(lojasDe_(p.equipe)); porSetor[s] = (porSetor[s] || 0) + 1;
   });
-  return { porCargo: porCargo, porSetor: porSetor };
+  return { porCargo: porCargo, porSetor: porSetor, semLoja: semLoja };
 }
 
 // Devolve a lista de erros (em portugues). Lista vazia = pode salvar.
@@ -222,6 +236,8 @@ function ordenarAcomps_(acomps) {
 function acompsDaPessoa_(acomps, pessoaId) {
   return ordenarAcomps_(acomps.filter(function (a) { return a.pessoaId === pessoaId; }));
 }
+
+function contaIds_(texto) { return String(texto || '').split(',').filter(function (x) { return x.trim(); }).length; }
 
 function ultimoDaPessoa_(acomps, pessoaId) {
   var l = acompsDaPessoa_(acomps, pessoaId);
@@ -268,12 +284,18 @@ function painelGestor_(usuario, lideres, colabs, acomps, hoje) {
   var visiveis = nomesVisiveis_(usuario, lideres);
   var mes = hoje.slice(0, 7);
   var saida = { hoje: hoje, lideres: [], totais: { lideres: 0, pessoas: 0, acompanhamentosMes: 0, atrasados: 0, nunca: 0 } };
+  var nomePessoa = {};
+  colabs.forEach(function (c) { nomePessoa[c.id] = c.nome; });
+  saida.recentes = ordenarAcomps_(acomps.filter(function (a) { return visiveis.indexOf(a.lider) !== -1; })).reverse().slice(0, 8).map(function (a) {
+    return { id: a.id, data: a.data, pessoa: nomePessoa[a.pessoaId] || a.pessoaId, lider: a.lider, fotos: contaIds_(a.fotos) };
+  });
   visiveis.forEach(function (nome) {
     var l = lideres.filter(function (x) { return x.nome === nome; })[0];
     var propAcomps = acomps.filter(function (a) { return a.lider === nome; });
     var linhas = equipeDe_(l, colabs).map(function (p) {
       var s = statusPessoa_(propAcomps, p.id, hoje);
-      return { id: p.id, nome: p.nome, loja: p.lojas, cargo: p.cargo, total: s.total, ultimo: s.ultimo, dias: s.dias, status: s.status, missaoPendente: s.missaoPendente };
+      var docs = acompsDaPessoa_(propAcomps, p.id).reverse().map(function (a) { return { id: a.id, data: a.data, fotos: contaIds_(a.fotos) }; });
+      return { id: p.id, nome: p.nome, loja: p.lojas, cargo: p.cargo, total: s.total, ultimo: s.ultimo, dias: s.dias, status: s.status, missaoPendente: s.missaoPendente, docs: docs };
     });
     var doMes = propAcomps.filter(function (a) { return String(a.data).slice(0, 7) === mes; }).length;
     var resumo = {
@@ -293,7 +315,8 @@ function painelGestor_(usuario, lideres, colabs, acomps, hoje) {
 }
 
 // HTML do relatorio de uma pessoa (vira PDF). Um bloco por acompanhamento, do mais antigo ao mais novo.
-function htmlRelatorio_(pessoa, acomps, liderNome, logo, hoje) {
+function htmlRelatorio_(pessoa, acomps, liderNome, logo, hoje, opcoes) {
+  opcoes = opcoes || {};
   var l = acompsDaPessoa_(acomps, pessoa.id);
   var blocos = l.map(function (a, i) {
     var partes = [];
@@ -327,9 +350,10 @@ function htmlRelatorio_(pessoa, acomps, liderNome, logo, hoje) {
     '<header>' + (logo ? '<img src="' + logo + '">' : '<b>TINTOMAX</b>') + '<div class="ttl">Relatório de Acompanhamento</div></header>' +
     '<div class="ident"><b>Nome:</b> ' + esc_(pessoa.nome) + ' &nbsp; <b>Loja:</b> ' + esc_(pessoa.lojas || pessoa.loja) +
     (pessoa.cargo ? ' &nbsp; <b>Cargo:</b> ' + esc_(pessoa.cargo) : '') + ' &nbsp; <b>Líder:</b> ' + esc_(liderNome) + '</div>' +
+    (opcoes.kpis ? '<div class="kpis">' + opcoes.kpis.map(function (k) { return '<div class="kpi"><div class="v">' + esc_(k[0]) + '</div><div class="t">' + esc_(k[1]) + '</div></div>'; }).join('') + '</div>' :
     '<div class="kpis"><div class="kpi"><div class="v">' + l.length + '</div><div class="t">acompanhamentos</div></div>' +
     '<div class="kpi"><div class="v">' + pri + '</div><div class="t">primeiro</div></div>' +
-    '<div class="kpi"><div class="v">' + ult + '</div><div class="t">último</div></div></div>' +
+    '<div class="kpi"><div class="v">' + ult + '</div><div class="t">último</div></div></div>') +
     blocos + '<div class="rodape">Gerado em ' + dataBR_(hoje) + '</div></body></html>';
 }
 
@@ -337,6 +361,6 @@ if (typeof module !== 'undefined') {
   module.exports = { DIAS_ALERTA: DIAS_ALERTA, SETOR_GESTAO: SETOR_GESTAO, SETOR_BASE: SETOR_BASE, hojeStr_: hojeStr_, diasEntre_: diasEntre_, dataBR_: dataBR_,
     esc_: esc_, novoId_: novoId_, norm_: norm_, slug_: slug_, lojasDe_: lojasDe_, setorDasLojas_: setorDasLojas_, papelPeloCargo_: papelPeloCargo_, nomeBonito_: nomeBonito_, lerFechamento_: lerFechamento_, resumoDoFechamento_: resumoDoFechamento_,
     colaboradoresDoFactorial_: colaboradoresDoFactorial_, mesclarLideres_: mesclarLideres_, equipeDe_: equipeDe_,
-    validarAcomp_: validarAcomp_, ordenarAcomps_: ordenarAcomps_, acompsDaPessoa_: acompsDaPessoa_, ultimoDaPessoa_: ultimoDaPessoa_,
+    validarAcomp_: validarAcomp_, ordenarAcomps_: ordenarAcomps_, acompsDaPessoa_: acompsDaPessoa_, contaIds_: contaIds_, ultimoDaPessoa_: ultimoDaPessoa_,
     statusPessoa_: statusPessoa_, nomesVisiveis_: nomesVisiveis_, podeVerPessoa_: podeVerPessoa_, painelGestor_: painelGestor_, htmlRelatorio_: htmlRelatorio_ };
 }
