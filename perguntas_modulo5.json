@@ -1,12 +1,12 @@
 [
   {
     "tipo": "multipla",
-    "texto": "Tem gente que reclama toda semana que \"não tem tempo\". Só que essa reclamação costuma ser o que aparece na superfície. O que o líder precisa descobrir para resolver de verdade?",
+    "texto": "Tem gente que reclama toda semana que \"não tem tempo\". Só que essa reclamação costuma ser o que aparece na superfície. O que o líder faz para resolver de verdade?",
     "alts": [
-      "Quantas horas a pessoa trabalha",
-      "A causa por trás da reclamação",
-      "Quem mais está reclamando",
-      "Se a pessoa gosta do trabalho"
+      "Tira tarefas dela para aliviar",
+      "Descobre quais são as prioridades dela",
+      "Pede mais um apoio para a loja",
+      "Mostra que todo mundo tem a mesma carga"
     ],
     "certas": [
       "B"
@@ -17,15 +17,15 @@
     "tipo": "multipla",
     "texto": "Você pergunta \"e aí, tudo bem?\" e a pessoa responde \"tá tudo bem\" bem rapidinho, sem te olhar. Muita gente para por aí. O que ajuda o líder a entender o que está rolando de verdade?",
     "alts": [
-      "Aceitar e seguir a conversa",
-      "Insistir até ela confessar",
+      "Aceitar e passar para os resultados",
+      "Perguntar \"tem certeza?\"",
       "Fazer mais perguntas, uma camada de cada vez",
-      "Perguntar para os colegas dela"
+      "Perguntar para um colega se ele sabe de algo"
     ],
     "certas": [
       "C"
     ],
-    "explica": "A chave é nunca aceitar a primeira resposta como definitiva. É como descascar uma cebola: camada por camada, com curiosidade de verdade."
+    "explica": "A chave é nunca aceitar a primeira resposta como definitiva. É como descascar uma cebola: camada por camada, com curiosidade de verdade, e com a própria pessoa."
   },
   {
     "tipo": "multipla",
@@ -48,7 +48,7 @@
       "Números e fatos que dá para mostrar",
       "A opinião dos colegas",
       "Como ele mesmo fazia no cargo",
-      "Um exemplo de outra pessoa"
+      "Um exemplo de outra pessoa que melhorou"
     ],
     "certas": [
       "A"
@@ -59,10 +59,10 @@
     "tipo": "multipla",
     "texto": "O indicador caiu e a pessoa diz: \"foi culpa da escala\". O líder quer incentivar sem entrar na reclamação e sem deixar ela se livrar da responsabilidade. Qual pergunta ajuda?",
     "alts": [
-      "\"Então vamos mudar a escala?\"",
-      "\"O que você fez (ou deixou de fazer) pra isso acontecer?\"",
+      "\"Você acha que a escala foi injusta?\"",
+      "\"O que você fez (ou deixou de fazer) para isso acontecer?\"",
       "\"Quem mais errou no turno?\"",
-      "\"Quanto falta pra bater a meta?\""
+      "\"Vamos ver como arrumar a escala?\""
     ],
     "certas": [
       "B"
@@ -73,9 +73,9 @@
     "tipo": "multipla",
     "texto": "Vocês combinaram um prazo, o dia chegou e a pessoa não entregou. Ser constante é não deixar o combinado morrer. O que o líder faz?",
     "alts": [
-      "Deixa pra lá e vê no próximo mês",
+      "Espera ela vir falar com ele",
       "Dá mais um mês de prazo",
-      "Passa a tarefa pra outra pessoa",
+      "Passa a tarefa para outra pessoa",
       "Cobra e marca de novo na mesma semana"
     ],
     "certas": [
@@ -85,12 +85,12 @@
   },
   {
     "tipo": "multipla",
-    "texto": "Num acompanhamento, o líder conversa sobre onde a pessoa pode chegar, quais são os próximos passos e o que ela precisa aprender pra chegar lá. Qual parte do CVV é essa?",
+    "texto": "Num acompanhamento, o líder conversa sobre onde a pessoa pode chegar, quais são os próximos passos e o que ela precisa aprender para chegar lá. Qual parte do CVV é essa?",
     "alts": [
       "Visão",
       "Clareza",
       "Vontade",
-      "Planejamento"
+      "Intenção"
     ],
     "certas": [
       "A"
