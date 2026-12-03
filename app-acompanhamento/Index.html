@@ -54,7 +54,7 @@ td{padding:6px 8px;border-bottom:1px solid #d5d9e2;vertical-align:top}
 <main id="app">Carregando…</main>
 
 <script>
-var S = { nome: '', pin: '', papel: '', dados: null, painel: null, tela: 'pessoas', msg: '', erro: '', abertas: {}, lideresAbertos: {}, pessoaSel: '', novaPessoa: false, ocupado: false };
+var S = { nome: '', pin: '', papel: '', dados: null, painel: null, tela: 'novo', msg: '', erro: '', abertas: {}, lideresAbertos: {}, pessoaSel: '', ocupado: false, setores: [] };
 
 function E(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function BR(s){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m? m[3]+'/'+m[2]+'/'+m[1] : (s||''); }
@@ -69,22 +69,29 @@ function $(id){ return document.getElementById(id); }
 function aviso(ok, texto){ S.msg = ok ? texto : ''; S.erro = ok ? '' : texto; }
 
 /* ---------- login ---------- */
-function telaLogin(nomes){
+function telaLogin(setores){
+  S.setores = setores;
   $('app').innerHTML =
     '<h1>Acompanhamentos</h1>' +
-    '<label>Seu nome</label><select id="lnome"><option value="">Escolha…</option>' + nomes.map(function(n){return '<option>'+E(n)+'</option>';}).join('') + '</select>' +
-    '<label>Seu PIN</label><input type="password" id="lpin" inputmode="numeric" autocomplete="off">' +
+    '<label>1. Setor</label><select id="lset"><option value="">Escolha…</option>' + setores.map(function(s){return '<option>'+E(s.setor)+'</option>';}).join('') + '</select>' +
+    '<label>2. Responsável (você)</label><select id="lnome" disabled><option value="">Escolha o setor primeiro…</option></select>' +
+    '<label>3. Seu PIN</label><input type="password" id="lpin" inputmode="numeric" autocomplete="off">' +
     '<div id="lmsg"></div><p><button class="btn" id="lentrar">Entrar</button></p>';
+  $('lset').onchange = function(){
+    var s = setores.filter(function(x){ return x.setor===$('lset').value; })[0];
+    $('lnome').innerHTML = '<option value="">Escolha…</option>' + (s ? s.nomes.map(function(n){return '<option>'+E(n)+'</option>';}).join('') : '');
+    $('lnome').disabled = !s;
+  };
   $('lentrar').onclick = entrar;
   $('lpin').onkeydown = function(e){ if(e.key==='Enter') entrar(); };
 }
 function entrar(){
   var n = $('lnome').value, p = $('lpin').value;
-  if(!n || !p){ $('lmsg').innerHTML = '<div class="msg er">Escolha seu nome e digite o PIN.</div>'; return; }
+  if(!n || !p){ $('lmsg').innerHTML = '<div class="msg er">Escolha o setor, o seu nome e digite o PIN.</div>'; return; }
   $('lentrar').disabled = true;
   api('api_login', n, p).then(function(u){
     S.nome = u.nome; S.pin = p; S.papel = u.papel; $('sair').style.display = '';
-    return carregar().then(function(){ S.tela='pessoas'; render(); });
+    return carregar().then(function(){ S.tela='novo'; render(); });
   }).catch(function(e){ $('lentrar').disabled = false; $('lmsg').innerHTML = '<div class="msg er">'+E(e.message)+'</div>'; });
 }
 $('sair').onclick = function(){ location.reload(); };
@@ -97,8 +104,8 @@ function carregar(){
 function ehGestor(){ return S.papel==='gestor' || S.papel==='rh'; }
 function render(){
   var tabs = '<div class="tabs">' +
-    '<button class="tab '+(S.tela==='pessoas'?'on':'')+'" data-t="pessoas">Minhas pessoas</button>' +
     '<button class="tab '+(S.tela==='novo'?'on':'')+'" data-t="novo">Novo acompanhamento</button>' +
+    '<button class="tab '+(S.tela==='pessoas'?'on':'')+'" data-t="pessoas">Minha equipe</button>' +
     (ehGestor() ? '<button class="tab '+(S.tela==='painel'?'on':'')+'" data-t="painel">Painel do gestor</button>' : '') + '</div>';
   var msgs = (S.msg?'<div class="msg ok">'+E(S.msg)+'</div>':'') + (S.erro?'<div class="msg er">'+E(S.erro)+'</div>':'');
   var corpo = S.tela==='novo' ? htmlNovo() : (S.tela==='painel' ? htmlPainel() : htmlPessoas());
@@ -121,13 +128,7 @@ function chipStatus(p){
 /* ---------- minhas pessoas ---------- */
 function htmlPessoas(){
   var d = S.dados, h = '';
-  h += '<p><button class="btn sec peq" id="addp">＋ Nova pessoa</button></p>';
-  if(S.novaPessoa){
-    h += '<div class="card"><h2>Nova pessoa</h2><label>Nome</label><input type="text" id="pn">' +
-      '<label>Loja</label><input type="text" id="pl"><label>Cargo <small>(opcional)</small></label><input type="text" id="pc">' +
-      '<p><button class="btn peq" id="psalvar">Salvar</button> <button class="btn sec peq" id="pcancel">Cancelar</button></p></div>';
-  }
-  if(!d.pessoas.length) h += '<p class="vazio">Você ainda não cadastrou ninguém. Toque em “Nova pessoa”.</p>';
+  if(!d.pessoas.length) h += '<p class="vazio">Nenhum colaborador apareceu para a sua equipe. Peça ao RH para atualizar a lista de colaboradores.</p>';
   d.pessoas.forEach(function(p){
     var hist = d.acomps.filter(function(a){ return a.pessoaId===p.id; });
     h += '<div class="card"><div class="linha"><div><div class="nome">'+E(p.nome)+'</div><div class="sub">'+E(p.loja)+(p.cargo?' · '+E(p.cargo):'')+'</div></div>'+chipStatus(p)+'</div>' +
@@ -144,9 +145,9 @@ function htmlPessoas(){
 /* ---------- novo acompanhamento ---------- */
 function htmlNovo(){
   var d = S.dados;
-  if(!d.pessoas.length) return '<p class="vazio">Cadastre uma pessoa primeiro, na aba “Minhas pessoas”.</p>';
-  var opts = d.pessoas.map(function(p){ return '<option value="'+E(p.id)+'"'+(p.id===S.pessoaSel?' selected':'')+'>'+E(p.nome)+' — '+E(p.loja)+'</option>'; }).join('');
-  return '<label>Pessoa</label><select id="fp"><option value="">Escolha…</option>'+opts+'</select>' +
+  if(!d.pessoas.length) return '<p class="vazio">Nenhum colaborador apareceu para a sua equipe. Peça ao RH para atualizar a lista de colaboradores.</p>';
+  var opts = d.pessoas.map(function(p){ return '<option value="'+E(p.id)+'"'+(p.id===S.pessoaSel?' selected':'')+'>'+E(p.nome)+(p.cargo?' — '+E(p.cargo.split(',')[0]):'')+'</option>'; }).join('');
+  return '<label>Colaborador que você está acompanhando</label><select id="fp"><option value="">Escolha…</option>'+opts+'</select>' +
     '<label>Data</label><input type="date" id="fd" value="'+E(d.hoje)+'">' +
     '<div id="fant"></div>' +
     '<label>O que eu queria que mudasse depois dessa conversa? <small>(opcional)</small></label><input type="text" id="fi">' +
@@ -206,14 +207,6 @@ function ligar(){
   q('[data-hist]', function(b){ b.onclick = function(){ var id=b.getAttribute('data-hist'); S.abertas[id]=!S.abertas[id]; render(); }; });
   q('[data-novo]', function(b){ b.onclick = function(){ S.pessoaSel=b.getAttribute('data-novo'); S.tela='novo'; S.msg=''; S.erro=''; render(); }; });
   q('[data-lider]', function(b){ b.onclick = function(){ var n=b.getAttribute('data-lider'); S.lideresAbertos[n]=!S.lideresAbertos[n]; render(); }; });
-  if($('addp')) $('addp').onclick = function(){ S.novaPessoa = !S.novaPessoa; render(); };
-  if($('pcancel')) $('pcancel').onclick = function(){ S.novaPessoa=false; render(); };
-  if($('psalvar')) $('psalvar').onclick = function(){
-    var b=$('psalvar'); b.disabled=true;
-    api('api_salvarPessoa', S.nome, S.pin, { nome:$('pn').value, loja:$('pl').value, cargo:$('pc').value })
-      .then(function(){ S.novaPessoa=false; aviso(true,'Pessoa cadastrada.'); return carregar(); }).then(render)
-      .catch(function(e){ b.disabled=false; aviso(false,e.message); render(); });
-  };
   if($('fp')){
     $('fp').onchange = mostrarAnterior;
     if(S.pessoaSel) mostrarAnterior();
@@ -224,7 +217,7 @@ function ligar(){
         gravou:$('fg').checked, resumo:$('fr').value, missao:$('fm').value, resultadoAnterior: $('fra') ? $('fra').value : '' };
       var pid = a.pessoaId;
       api('api_salvarAcomp', S.nome, S.pin, a)
-        .then(function(r){ S.pessoaSel=''; S.tela='pessoas'; aviso(true,'Acompanhamento salvo ('+r.total+'º desta pessoa). Toque em “Gerar PDF” para baixar o relatório.'); return carregar(); }).then(render)
+        .then(function(r){ S.pessoaSel=''; S.tela='pessoas'; aviso(true,'Acompanhamento salvo ('+r.total+'º deste colaborador). Em “Minha equipe”, toque em “Gerar PDF” para baixar o relatório.'); return carregar(); }).then(render)
         .catch(function(e){ b.disabled=false; S.pessoaSel=pid; aviso(false,e.message); var f=a; render(); restaurar(f); });
     };
   }
@@ -236,7 +229,7 @@ function restaurar(a){
 }
 
 /* ---------- inicio ---------- */
-api('api_nomes').then(telaLogin).catch(function(e){ $('app').innerHTML = '<div class="msg er">'+E(e.message)+'</div>'; });
+api('api_setores').then(telaLogin).catch(function(e){ $('app').innerHTML = '<div class="msg er">'+E(e.message)+'</div>'; });
 </script>
 </body>
 </html>

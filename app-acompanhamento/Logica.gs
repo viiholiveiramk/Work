@@ -27,6 +27,124 @@ function novoId_(prefixo) {
   return prefixo + '_' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 }
 
+
+// ---------- setores, lideres e equipes (a partir do Factorial) ----------
+// Mesmo mapa de lojas por setor do painel de RH (apps-script/Regras.gs).
+var SETORES_LOJAS = {
+  'Norte': [2, 9, 16, 21], 'Sul Joinville': [5, 7, 8, 17], 'Sul Praias': [12, 19, 22, 26],
+  'Sudeste': [6, 10, 11, 13, 23], 'Nordeste': [4, 18, 20, 24], 'Litoral': [3, 14, 15, 25]
+};
+var SETOR_GESTAO = 'Gestão e RH';
+var SETOR_BASE = 'Base (apoio)';
+
+function norm_(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+
+function slug_(s) { return norm_(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+
+function lojasDe_(texto) {
+  var out = [], re = /loja\s*0*(\d+)/gi, m;
+  while ((m = re.exec(String(texto == null ? '' : texto))) !== null) {
+    var n = Number(m[1]);
+    if (out.indexOf(n) === -1) out.push(n);
+  }
+  return out;
+}
+
+// Setor pelas lojas. Sem loja = Base. Lojas de setores diferentes: vale o setor da primeira.
+function setorDasLojas_(lojas) {
+  if (!lojas.length) return SETOR_BASE;
+  for (var i = 0; i < lojas.length; i++) {
+    for (var k in SETORES_LOJAS) { if (SETORES_LOJAS[k].indexOf(lojas[i]) !== -1) return k; }
+  }
+  return SETOR_BASE;
+}
+
+// Quem aparece como "responsavel" na lista: pelo cargo no Factorial. RH pode corrigir na aba Lideres.
+function papelPeloCargo_(cargo) {
+  var n = norm_(cargo);
+  if (/rh \(recursos/.test(n)) return 'rh';
+  if (/^gestor/.test(n)) return 'gestor';
+  if (/^(supervisor|multiplicador)/.test(n)) return 'lider';
+  return '';
+}
+
+function setorDoLider_(papel, lojasTexto) {
+  return (papel === 'gestor' || papel === 'rh') ? SETOR_GESTAO : setorDasLojas_(lojasDe_(lojasTexto));
+}
+
+function ativoSim_(v) { var a = norm_(v || 'sim'); return a !== 'nao'; }
+
+// Linhas do Factorial (objetos com nome, sobrenome, desligamento, cargo, equipe, motivo) -> colaboradores ativos.
+function colaboradoresDoFactorial_(linhas) {
+  var usados = {}, out = [];
+  linhas.forEach(function (l) {
+    var nome = String(l.nome || '').trim(), sob = String(l.sobrenome || '').trim();
+    if (!nome) return;
+    if (String(l.desligamento == null ? '' : l.desligamento).trim() !== '') return;
+    if (String(l.motivo || '').trim() !== '') return;
+    if (/contabilidade dp/i.test(sob)) return;
+    var completo = (nome + ' ' + sob).trim();
+    var id = slug_(completo) || novoId_('c'), base = id, n = 2;
+    while (usados[id]) { id = base + '-' + n++; }
+    usados[id] = true;
+    var lojas = lojasDe_(l.equipe);
+    out.push({ id: id, nome: completo, cargo: String(l.cargo || '').trim(), lojas: String(l.equipe || '').trim(),
+      setor: setorDasLojas_(lojas), responsavel: '', ativo: 'sim' });
+  });
+  return out;
+}
+
+function intersecta_(a, b) { return a.some(function (x) { return b.indexOf(x) !== -1; }); }
+
+// Une a lista de lideres que ja esta na planilha (PIN, papel e gestor editados a mao ficam) com os que vem do Factorial.
+// gerarPin: funcao que devolve um PIN novo (texto).
+function mesclarLideres_(existentes, colabs, gerarPin) {
+  var porNome = {};
+  colabs.forEach(function (c) { porNome[c.nome] = c; });
+  var vistos = {}, linhas = [];
+  function completar(l, c) {
+    var papel = String(l.papel || '').trim().toLowerCase() || (c ? (papelPeloCargo_(c.cargo) || 'lider') : 'lider');
+    var lojas = String(l.lojas || '').trim() || (c ? c.lojas : '');
+    return { nome: String(l.nome).trim(), pin: String(l.pin == null ? '' : l.pin).trim() || gerarPin(), papel: papel,
+      gestor: String(l.gestor || '').trim(), setor: setorDoLider_(papel, lojas), lojas: lojas };
+  }
+  existentes.forEach(function (l) {
+    if (!String(l.nome || '').trim()) return;
+    var f = completar(l, porNome[String(l.nome).trim()]);
+    vistos[f.nome] = true; linhas.push(f);
+  });
+  colabs.forEach(function (c) {
+    var p = papelPeloCargo_(c.cargo);
+    if (!p || vistos[c.nome]) return;
+    var f = completar({ nome: c.nome, papel: p, lojas: c.lojas }, c);
+    vistos[f.nome] = true; linhas.push(f);
+  });
+  var gestores = linhas.filter(function (l) { return l.papel === 'gestor' && lojasDe_(l.lojas).length; });
+  linhas.forEach(function (l) {
+    if (l.gestor || l.papel !== 'lider') return;
+    var minhas = lojasDe_(l.lojas);
+    var g = gestores.filter(function (x) { return intersecta_(minhas, lojasDe_(x.lojas)); })[0];
+    if (g) l.gestor = g.nome;
+  });
+  return linhas.sort(function (a, b) { return (a.setor + a.nome) < (b.setor + b.nome) ? -1 : 1; });
+}
+
+// Quem o lider acompanha: 1) quem tem o nome dele na coluna "responsavel"; 2) quem trabalha na(s) mesma(s) loja(s);
+// 3) quem e do mesmo setor. O RH ve todos. Ele mesmo nunca entra.
+function equipeDe_(lider, colabs) {
+  var outros = colabs.filter(function (c) { return c.nome !== lider.nome && ativoSim_(c.ativo); });
+  if (String(lider.papel || '').toLowerCase() === 'rh') return outros;
+  outros = outros.filter(function (c) { var p = papelPeloCargo_(c.cargo); return p !== 'gestor' && p !== 'rh'; }); // gestores e RH nao sao equipe de ninguem
+  var explicita = outros.filter(function (c) { return String(c.responsavel || '').trim() === lider.nome; });
+  if (explicita.length) return explicita;
+  var minhas = lojasDe_(lider.lojas);
+  if (minhas.length) {
+    var porLoja = outros.filter(function (c) { return intersecta_(minhas, lojasDe_(c.lojas)); });
+    if (porLoja.length) return porLoja;
+  }
+  return outros.filter(function (c) { return c.setor === lider.setor; });
+}
+
 // Devolve a lista de erros (em portugues). Lista vazia = pode salvar.
 function validarAcomp_(a) {
   var erros = [];
@@ -79,30 +197,36 @@ function nomesVisiveis_(usuario, lideres) {
   }).map(function (l) { return l.nome; });
 }
 
-function podeVerPessoa_(usuario, lideres, pessoa) {
-  return nomesVisiveis_(usuario, lideres).indexOf(pessoa.lider) !== -1;
+// Pode ver a pessoa (e gerar o PDF): rh sempre; os demais, se ela esta na equipe de um lider que ele enxerga ou ja teve acompanhamento com ele.
+function podeVerPessoa_(usuario, lideres, colabs, acomps, pessoa) {
+  if (String(usuario.papel || '').toLowerCase() === 'rh') return true;
+  var visiveis = nomesVisiveis_(usuario, lideres);
+  if (acomps.some(function (a) { return a.pessoaId === pessoa.id && visiveis.indexOf(a.lider) !== -1; })) return true;
+  return lideres.some(function (l) {
+    return visiveis.indexOf(l.nome) !== -1 && equipeDe_(l, colabs).some(function (c) { return c.id === pessoa.id; });
+  });
 }
 
-// Painel do gestor: por lider, as pessoas e a situacao de cada uma.
-function painelGestor_(usuario, lideres, pessoas, acomps, hoje) {
+// Painel do gestor: por lider, a equipe e a situacao de cada um.
+function painelGestor_(usuario, lideres, colabs, acomps, hoje) {
   var visiveis = nomesVisiveis_(usuario, lideres);
   var mes = hoje.slice(0, 7);
   var saida = { hoje: hoje, lideres: [], totais: { lideres: 0, pessoas: 0, acompanhamentosMes: 0, atrasados: 0, nunca: 0 } };
   visiveis.forEach(function (nome) {
-    var ps = pessoas.filter(function (p) { return p.lider === nome && String(p.ativo || 'sim').toLowerCase() !== 'não' && String(p.ativo || 'sim').toLowerCase() !== 'nao'; });
-    var linhas = ps.map(function (p) {
-      var s = statusPessoa_(acomps, p.id, hoje);
-      return { id: p.id, nome: p.nome, loja: p.loja, cargo: p.cargo, total: s.total, ultimo: s.ultimo, dias: s.dias, status: s.status, missaoPendente: s.missaoPendente };
+    var l = lideres.filter(function (x) { return x.nome === nome; })[0];
+    var propAcomps = acomps.filter(function (a) { return a.lider === nome; });
+    var linhas = equipeDe_(l, colabs).map(function (p) {
+      var s = statusPessoa_(propAcomps, p.id, hoje);
+      return { id: p.id, nome: p.nome, loja: p.lojas, cargo: p.cargo, total: s.total, ultimo: s.ultimo, dias: s.dias, status: s.status, missaoPendente: s.missaoPendente };
     });
-    var doMes = acomps.filter(function (a) { return a.lider === nome && String(a.data).slice(0, 7) === mes; }).length;
+    var doMes = propAcomps.filter(function (a) { return String(a.data).slice(0, 7) === mes; }).length;
     var resumo = {
-      pessoas: linhas.length,
-      acompanhamentosMes: doMes,
+      pessoas: linhas.length, acompanhamentosMes: doMes,
       emDia: linhas.filter(function (x) { return x.status === 'em dia'; }).length,
       atrasados: linhas.filter(function (x) { return x.status === 'atrasado'; }).length,
       nunca: linhas.filter(function (x) { return x.status === 'nunca'; }).length
     };
-    saida.lideres.push({ nome: nome, resumo: resumo, pessoas: linhas });
+    saida.lideres.push({ nome: nome, setor: l.setor, resumo: resumo, pessoas: linhas });
     saida.totais.lideres++;
     saida.totais.pessoas += resumo.pessoas;
     saida.totais.acompanhamentosMes += doMes;
@@ -143,7 +267,7 @@ function htmlRelatorio_(pessoa, acomps, liderNome, logo, hoje) {
     '.res.vazio p,.vazio{color:#778}.rodape{font-size:10px;color:#778;text-align:center;margin-top:10px}';
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>' + css + '</style></head><body>' +
     '<header>' + (logo ? '<img src="' + logo + '">' : '<b>TINTOMAX</b>') + '<div class="ttl">Relatório de Acompanhamento</div></header>' +
-    '<div class="ident"><b>Nome:</b> ' + esc_(pessoa.nome) + ' &nbsp; <b>Loja:</b> ' + esc_(pessoa.loja) +
+    '<div class="ident"><b>Nome:</b> ' + esc_(pessoa.nome) + ' &nbsp; <b>Loja:</b> ' + esc_(pessoa.lojas || pessoa.loja) +
     (pessoa.cargo ? ' &nbsp; <b>Cargo:</b> ' + esc_(pessoa.cargo) : '') + ' &nbsp; <b>Líder:</b> ' + esc_(liderNome) + '</div>' +
     '<div class="kpis"><div class="kpi"><div class="v">' + l.length + '</div><div class="t">acompanhamentos</div></div>' +
     '<div class="kpi"><div class="v">' + pri + '</div><div class="t">primeiro</div></div>' +
@@ -152,7 +276,9 @@ function htmlRelatorio_(pessoa, acomps, liderNome, logo, hoje) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { DIAS_ALERTA: DIAS_ALERTA, hojeStr_: hojeStr_, diasEntre_: diasEntre_, dataBR_: dataBR_, esc_: esc_, novoId_: novoId_,
+  module.exports = { DIAS_ALERTA: DIAS_ALERTA, SETOR_GESTAO: SETOR_GESTAO, SETOR_BASE: SETOR_BASE, hojeStr_: hojeStr_, diasEntre_: diasEntre_, dataBR_: dataBR_,
+    esc_: esc_, novoId_: novoId_, norm_: norm_, slug_: slug_, lojasDe_: lojasDe_, setorDasLojas_: setorDasLojas_, papelPeloCargo_: papelPeloCargo_,
+    colaboradoresDoFactorial_: colaboradoresDoFactorial_, mesclarLideres_: mesclarLideres_, equipeDe_: equipeDe_,
     validarAcomp_: validarAcomp_, ordenarAcomps_: ordenarAcomps_, acompsDaPessoa_: acompsDaPessoa_, ultimoDaPessoa_: ultimoDaPessoa_,
     statusPessoa_: statusPessoa_, nomesVisiveis_: nomesVisiveis_, podeVerPessoa_: podeVerPessoa_, painelGestor_: painelGestor_, htmlRelatorio_: htmlRelatorio_ };
 }

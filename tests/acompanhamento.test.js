@@ -2,17 +2,97 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const L = require('../app-acompanhamento/Logica.gs');
-const { carregarApp } = require('./fake-google.js');
+const { carregarApp, FACTORIAL_TESTE } = require('./fake-google.js');
 
 let ok = 0;
 function t(nome, fn) { fn(); ok++; console.log('ok -', nome); }
+const A = (id, pessoaId, data, extra) => Object.assign({ id, pessoaId, lider: 'Lia Supervisora Teste', data, conversado: 'c', missao: 'm', resultado: '', criadoEm: data }, extra || {});
 
-const A = (id, pessoaId, data, extra) => Object.assign({ id, pessoaId, lider: 'Lia Teste', data, conversado: 'c', missao: 'm', resultado: '', criadoEm: data }, extra || {});
-
+// ---- regras puras ----
 t('validacao pede pessoa, data, conversa e missao; gravou exige resumo', () => {
   assert.equal(L.validarAcomp_({}).length, 4);
   assert.deepEqual(L.validarAcomp_({ pessoaId: 'p1', data: '2026-11-10', conversado: 'x', missao: 'y' }), []);
   assert.equal(L.validarAcomp_({ pessoaId: 'p1', data: '2026-11-10', conversado: 'x', missao: 'y', gravou: true }).length, 1);
+});
+
+t('lojas, setor e papel pelo cargo (mesmo mapa do painel de RH)', () => {
+  assert.deepEqual(L.lojasDe_('Loja 04, Loja 18, Zeladoria'), [4, 18]);
+  assert.equal(L.setorDasLojas_([7]), 'Sul Joinville');
+  assert.equal(L.setorDasLojas_([12]), 'Sul Praias');
+  assert.equal(L.setorDasLojas_([]), L.SETOR_BASE);
+  assert.equal(L.setorDasLojas_([99]), L.SETOR_BASE);
+  assert.equal(L.papelPeloCargo_('SUPERVISOR COMERCIAL, Nivel 1'), 'lider');
+  assert.equal(L.papelPeloCargo_('MULTIPLICADOR DE CAIXA, Auxiliar - 1'), 'lider');
+  assert.equal(L.papelPeloCargo_('GESTOR DE TI, Nivel 2'), 'gestor');
+  assert.equal(L.papelPeloCargo_('RH (RECURSOS HUMANOS), Analista - 2'), 'rh');
+  assert.equal(L.papelPeloCargo_('APOIO COMERCIAL, Auxiliar - 2'), '');
+});
+
+const linhasF = FACTORIAL_TESTE.slice(1).map((l) => ({ nome: l[0], sobrenome: l[1], desligamento: l[3], cargo: l[5], equipe: l[6], motivo: l[8] }));
+t('colaboradores: tira desligados, perfis de teste e o perfil do DP; nome completo e id sem acento', () => {
+  const c = L.colaboradoresDoFactorial_(linhasF);
+  const nomes = c.map((x) => x.nome);
+  assert.ok(nomes.includes('Ana Apoio Teste'));
+  assert.ok(!nomes.includes('Dani Sai Teste') && !nomes.includes('Eva Contabilidade DP') && !nomes.includes('Perfil Sem Uso'));
+  assert.equal(c.find((x) => x.nome === 'Ana Apoio Teste').setor, 'Sul Joinville');
+  const dup = L.colaboradoresDoFactorial_([{ nome: 'Joao', sobrenome: 'Silva', equipe: 'Loja 07' }, { nome: 'João', sobrenome: 'Silva', equipe: 'Loja 07' }]);
+  assert.notEqual(dup[0].id, dup[1].id);
+});
+
+let seq = 1000; const gerar = () => String(++seq);
+t('lideres: automaticos pelo cargo, com PIN, setor, gestor da loja; edicoes manuais ficam', () => {
+  const colabs = L.colaboradoresDoFactorial_(linhasF);
+  const l = L.mesclarLideres_([], colabs, gerar);
+  const por = (n) => l.find((x) => x.nome === n);
+  assert.equal(l.length, 4); // Lia, Leo, Gil, Rita
+  assert.equal(por('Lia Supervisora Teste').papel, 'lider');
+  assert.equal(por('Lia Supervisora Teste').setor, 'Sul Joinville');
+  assert.equal(por('Lia Supervisora Teste').gestor, 'Gil Gestor Teste');
+  assert.equal(por('Leo Multiplicador Teste').gestor, 'Gil Gestor Teste');
+  assert.equal(por('Gil Gestor Teste').setor, L.SETOR_GESTAO);
+  assert.ok(por('Lia Supervisora Teste').pin);
+  // rodar de novo mantem PIN e edicao; adicionar a mao uma pessoa vira lider com lojas/setor preenchidos
+  const editado = l.map((x) => (x.nome === 'Lia Supervisora Teste' ? Object.assign({}, x, { pin: '4321', gestor: 'Outro Gestor' }) : x)).concat([{ nome: 'Ana Apoio Teste', pin: '', papel: 'lider', gestor: '', setor: '', lojas: '' }]);
+  const l2 = L.mesclarLideres_(editado, colabs, gerar);
+  assert.equal(l2.find((x) => x.nome === 'Lia Supervisora Teste').pin, '4321');
+  assert.equal(l2.find((x) => x.nome === 'Lia Supervisora Teste').gestor, 'Outro Gestor');
+  const ana = l2.find((x) => x.nome === 'Ana Apoio Teste');
+  assert.equal(ana.lojas, 'Loja 07'); assert.equal(ana.setor, 'Sul Joinville'); assert.ok(ana.pin);
+});
+
+const colabs = L.colaboradoresDoFactorial_(linhasF);
+const lideres = L.mesclarLideres_([], colabs, gerar);
+const lia = lideres.find((x) => x.nome === 'Lia Supervisora Teste');
+t('equipe: pela coluna responsavel; senao pela loja; senao pelo setor; ele mesmo nunca; rh ve todos', () => {
+  const nomes = (l, c) => L.equipeDe_(l, c).map((x) => x.nome).sort();
+  assert.deepEqual(nomes(lia, colabs), ['Ana Apoio Teste', 'Beto Consultor Teste']); // loja 07
+  assert.deepEqual(nomes(lideres.find((x) => x.nome === 'Leo Multiplicador Teste'), colabs), ['Cris Caixa Teste']); // loja 12
+  const gil = lideres.find((x) => x.nome === 'Gil Gestor Teste');
+  assert.ok(nomes(gil, colabs).includes('Lia Supervisora Teste') && !nomes(gil, colabs).includes('Gil Gestor Teste'));
+  // coluna responsavel manda sobre a loja
+  const manual = colabs.map((c) => (c.nome === 'Cris Caixa Teste' ? Object.assign({}, c, { responsavel: 'Lia Supervisora Teste' }) : c));
+  assert.deepEqual(nomes(lia, manual), ['Cris Caixa Teste']);
+  // sem loja: cai no setor (Base)
+  const rh = lideres.find((x) => x.papel === 'rh');
+  assert.ok(nomes(rh, colabs).length >= 6);
+});
+
+t('quem ve quem: lider so ele, gestor os dele, rh todos', () => {
+  const gil = lideres.find((x) => x.nome === 'Gil Gestor Teste'), rh = lideres.find((x) => x.papel === 'rh');
+  assert.deepEqual(L.nomesVisiveis_(lia, lideres), ['Lia Supervisora Teste']);
+  assert.deepEqual(L.nomesVisiveis_(gil, lideres).sort(), ['Gil Gestor Teste', 'Leo Multiplicador Teste', 'Lia Supervisora Teste']);
+  assert.equal(L.nomesVisiveis_(rh, lideres).length, 4);
+});
+
+t('painel do gestor conta equipe, mes, atrasados e nunca acompanhados', () => {
+  const gil = lideres.find((x) => x.nome === 'Gil Gestor Teste');
+  const ana = colabs.find((c) => c.nome === 'Ana Apoio Teste'), beto = colabs.find((c) => c.nome === 'Beto Consultor Teste');
+  const ac = [A('1', ana.id, '2026-11-20'), A('2', beto.id, '2026-10-01')];
+  const p = L.painelGestor_(gil, lideres, colabs, ac, '2026-11-25');
+  const l = p.lideres.find((x) => x.nome === 'Lia Supervisora Teste');
+  assert.equal(l.resumo.pessoas, 2); assert.equal(l.resumo.emDia, 1); assert.equal(l.resumo.atrasados, 1); assert.equal(l.resumo.acompanhamentosMes, 1);
+  assert.equal(l.setor, 'Sul Joinville');
+  assert.equal(p.totais.lideres, 3);
 });
 
 t('status da pessoa: nunca, em dia, atrasado e missao pendente', () => {
@@ -20,119 +100,100 @@ t('status da pessoa: nunca, em dia, atrasado e missao pendente', () => {
   assert.equal(L.statusPessoa_(ac, 'p9', '2026-11-25').status, 'nunca');
   const s = L.statusPessoa_(ac, 'p1', '2026-11-25');
   assert.equal(s.total, 2); assert.equal(s.dias, 5); assert.equal(s.status, 'em dia'); assert.equal(s.missaoPendente, 'estudar');
-  assert.equal(L.statusPessoa_(ac, 'p1', '2026-12-10').status, 'atrasado'); // 20 dias
-});
-
-const lideres = [
-  { nome: 'Lia Teste', pin: '1', papel: 'lider', gestor: 'Gil Teste' },
-  { nome: 'Leo Teste', pin: '2', papel: 'lider', gestor: 'Outro Gestor' },
-  { nome: 'Gil Teste', pin: '3', papel: 'gestor', gestor: '' },
-  { nome: 'Rita RH', pin: '4', papel: 'rh', gestor: '' },
-];
-t('quem ve quem: lider so ele, gestor os dele, rh todos', () => {
-  assert.deepEqual(L.nomesVisiveis_(lideres[0], lideres), ['Lia Teste']);
-  assert.deepEqual(L.nomesVisiveis_(lideres[2], lideres).sort(), ['Gil Teste', 'Lia Teste']);
-  assert.equal(L.nomesVisiveis_(lideres[3], lideres).length, 4);
-});
-
-t('painel do gestor conta pessoas, mes, atrasados e nunca acompanhados', () => {
-  const pessoas = [
-    { id: 'p1', lider: 'Lia Teste', nome: 'Ana', loja: 'Loja 01', ativo: 'sim' },
-    { id: 'p2', lider: 'Lia Teste', nome: 'Beto', loja: 'Loja 01', ativo: 'sim' },
-    { id: 'p3', lider: 'Lia Teste', nome: 'Cris', loja: 'Loja 02', ativo: 'não' },
-    { id: 'p4', lider: 'Leo Teste', nome: 'Dani', loja: 'Loja 03', ativo: 'sim' },
-  ];
-  const ac = [A('1', 'p1', '2026-11-20'), A('2', 'p2', '2026-10-01'), A('3', 'p4', '2026-11-22', { lider: 'Leo Teste' })];
-  const p = L.painelGestor_(lideres[2], lideres, pessoas, ac, '2026-11-25');
-  assert.equal(p.lideres.length, 2);
-  const lia = p.lideres.find((x) => x.nome === 'Lia Teste');
-  assert.equal(lia.resumo.pessoas, 2); assert.equal(lia.resumo.emDia, 1); assert.equal(lia.resumo.atrasados, 1); assert.equal(lia.resumo.acompanhamentosMes, 1);
-  assert.equal(p.totais.pessoas, 2); // Leo nao e do Gil
-  const rh = L.painelGestor_(lideres[3], lideres, pessoas, ac, '2026-11-25');
-  assert.equal(rh.totais.pessoas, 3);
+  assert.equal(L.statusPessoa_(ac, 'p1', '2026-12-10').status, 'atrasado');
 });
 
 t('relatorio em HTML: escapa texto, mostra resumo da gravacao e "aguardando"', () => {
-  const ac = [A('1', 'p1', '2026-11-10', { conversado: 'falou <b>x</b>', gravou: 'sim', resumo: 'resumo da gravação', resultado: 'fez o curso' }),
-    A('2', 'p1', '2026-11-24', { intencao: 'ficar mais clara' })];
-  const h = L.htmlRelatorio_({ id: 'p1', nome: 'Ana', loja: 'Loja 01', cargo: 'Apoio' }, ac, 'Lia Teste', '', '2026-11-25');
-  assert.ok(h.includes('falou &lt;b&gt;x&lt;/b&gt;'));
-  assert.ok(h.includes('Resumo da gravação') && h.includes('fez o curso'));
-  assert.ok(h.includes('Aguardando o próximo acompanhamento'));
-  assert.ok(h.includes('Acompanhamento 2') && h.includes('10/11/2026'));
+  const ac = [A('1', 'p1', '2026-11-10', { conversado: 'falou <b>x</b>', gravou: 'sim', resumo: 'resumo da gravação', resultado: 'fez o curso' }), A('2', 'p1', '2026-11-24', { intencao: 'ficar mais clara' })];
+  const h = L.htmlRelatorio_({ id: 'p1', nome: 'Ana', lojas: 'Loja 07', cargo: 'Apoio' }, ac, 'Lia', '', '2026-11-25');
+  assert.ok(h.includes('falou &lt;b&gt;x&lt;/b&gt;') && h.includes('Resumo da gravação') && h.includes('fez o curso'));
+  assert.ok(h.includes('Aguardando o próximo acompanhamento') && h.includes('Acompanhamento 2') && h.includes('10/11/2026') && h.includes('Loja 07'));
 });
 
 // ---- fluxo completo com Google falso ----
 const arqs = ['Logica.gs', 'Codigo.gs'].map((f) => path.join(__dirname, '../app-acompanhamento/', f));
-function appPronto() {
-  const app = carregarApp(arqs);
+function appPronto(opcoes) {
+  const app = carregarApp(arqs, Object.assign({ factorial: FACTORIAL_TESTE }, opcoes || {}));
   app.prepararPlanilha();
-  const sl = app.ss.abas.Lideres; sl.linhas.length = 1;
-  lideres.forEach((l) => sl.appendRow([l.nome, l.pin, l.papel, l.gestor]));
   return app;
 }
+const pinDe = (app, nome) => app.ler_('lideres').find((l) => l.nome === nome).pin;
 
-t('preparar planilha cria as 3 abas e a lista de nomes', () => {
+t('preparar planilha: cria abas, traz colaboradores e responsaveis com PIN', () => {
   const app = appPronto();
-  assert.deepEqual(Object.keys(app.ss.abas).sort(), ['Acompanhamentos', 'Lideres', 'Pessoas']);
-  assert.equal(app.api_nomes().length, 4);
+  assert.deepEqual(Object.keys(app.ss.abas).sort(), ['Acompanhamentos', 'Colaboradores', 'Lideres']);
+  assert.equal(app.ler_('colabs').length, 7); // 11 linhas menos desligado, DP e perfil sem uso... ver fixture
+  assert.equal(app.ler_('lideres').length, 4);
+  assert.ok(app.ler_('lideres').every((l) => /^\d{4}$/.test(String(l.pin))));
 });
 
-t('login: PIN errado nao entra; PIN certo entra', () => {
-  const app = appPronto();
-  assert.throws(() => app.api_login('Lia Teste', '9'), /incorreto/);
-  assert.throws(() => app.api_login('Lia Teste', ''), /incorreto/);
-  assert.equal(app.api_login('Lia Teste', '1').papel, 'lider');
+t('tela de entrada: setores com os responsaveis (sem PIN)', () => {
+  const s = appPronto().api_setores();
+  const sj = s.find((x) => x.setor === 'Sul Joinville');
+  assert.deepEqual(Array.from(sj.nomes), ['Lia Supervisora Teste']);
+  assert.ok(s.find((x) => x.setor === 'Gestão e RH').nomes.includes('Gil Gestor Teste'));
 });
 
-t('fluxo: cadastrar pessoa, 2 acompanhamentos, resultado anterior vai para a linha certa', () => {
+t('atualizar de novo mantem PIN e o responsavel digitado a mao', () => {
   const app = appPronto();
-  const ana = app.api_salvarPessoa('Lia Teste', '1', { nome: 'Ana Teste', loja: 'Loja 01', cargo: 'Apoio' });
-  assert.throws(() => app.api_salvarPessoa('Lia Teste', '1', { nome: '', loja: 'x' }), /nome/);
-  const r1 = app.api_salvarAcomp('Lia Teste', '1', { pessoaId: ana.id, data: '2026-11-10', conversado: 'primeira', missao: 'fazer curso' });
-  assert.equal(r1.total, 1);
-  const r2 = app.api_salvarAcomp('Lia Teste', '1', { pessoaId: ana.id, data: '2026-11-24', conversado: 'segunda', missao: 'atender pintor', gravou: true, resumo: 'resumo gravação', resultadoAnterior: 'concluiu o curso' });
+  const pin = pinDe(app, 'Lia Supervisora Teste');
+  const linha = app.ler_('colabs').find((c) => c.nome === 'Cris Caixa Teste')._linha;
+  app.atualizarCampo_('colabs', linha, 'responsavel', 'Lia Supervisora Teste');
+  app.atualizarColaboradores();
+  assert.equal(pinDe(app, 'Lia Supervisora Teste'), pin);
+  assert.equal(app.ler_('colabs').find((c) => c.nome === 'Cris Caixa Teste').responsavel, 'Lia Supervisora Teste');
+});
+
+t('login: PIN errado nao entra; certo entra', () => {
+  const app = appPronto();
+  assert.throws(() => app.api_login('Lia Supervisora Teste', '0'), /incorreto/);
+  assert.throws(() => app.api_login('Lia Supervisora Teste', ''), /incorreto/);
+  assert.equal(app.api_login('Lia Supervisora Teste', pinDe(app, 'Lia Supervisora Teste')).papel, 'lider');
+});
+
+t('fluxo: escolhe colaborador da equipe, 2 acompanhamentos, resultado anterior vai para a linha certa', () => {
+  const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
+  const d0 = app.api_dados('Lia Supervisora Teste', pin);
+  assert.deepEqual(Array.from(d0.pessoas.map((p) => p.nome).sort()), ['Ana Apoio Teste', 'Beto Consultor Teste']);
+  const ana = d0.pessoas.find((p) => p.nome === 'Ana Apoio Teste');
+  assert.equal(app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'primeira', missao: 'fazer curso' }).total, 1);
+  const r2 = app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-24', conversado: 'segunda', missao: 'atender pintor', gravou: true, resumo: 'resumo gravação', resultadoAnterior: 'concluiu o curso' });
   assert.equal(r2.total, 2);
-  const d = app.api_dados('Lia Teste', '1');
-  const antigo = d.acomps.find((a) => a.conversado === 'primeira');
-  assert.equal(antigo.resultado, 'concluiu o curso');
+  const d = app.api_dados('Lia Supervisora Teste', pin);
+  assert.equal(d.acomps.find((a) => a.conversado === 'primeira').resultado, 'concluiu o curso');
   assert.equal(d.acomps.find((a) => a.conversado === 'segunda').resultado, '');
-  assert.equal(d.pessoas[0].total, 2);
+  assert.equal(d.pessoas.find((p) => p.id === ana.id).total, 2);
   assert.equal(d.ultimas[ana.id].missao, 'atender pintor');
 });
 
-t('lider nao salva acompanhamento de pessoa de outro lider', () => {
-  const app = appPronto();
-  const dani = app.api_salvarPessoa('Leo Teste', '2', { nome: 'Dani', loja: 'Loja 03' });
-  assert.throws(() => app.api_salvarAcomp('Lia Teste', '1', { pessoaId: dani.id, data: '2026-11-10', conversado: 'x', missao: 'y' }), /não é da sua equipe/);
+t('lider nao salva acompanhamento de colaborador que nao e da equipe dele', () => {
+  const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
+  const cris = app.ler_('colabs').find((c) => c.nome === 'Cris Caixa Teste'); // loja 12 = equipe do Leo
+  assert.throws(() => app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: cris.id, data: '2026-11-10', conversado: 'x', missao: 'y' }), /não é da sua equipe/);
 });
 
-t('painel: lider comum e barrado; gestor ve so a equipe dele', () => {
+t('painel: lider comum e barrado; gestor ve os lideres dele; rh ve todos', () => {
   const app = appPronto();
-  app.api_salvarPessoa('Lia Teste', '1', { nome: 'Ana', loja: 'Loja 01' });
-  app.api_salvarPessoa('Leo Teste', '2', { nome: 'Dani', loja: 'Loja 03' });
-  assert.throws(() => app.api_painel('Lia Teste', '1'), /só para gestores/);
-  const p = app.api_painel('Gil Teste', '3');
-  assert.equal(p.totais.pessoas, 1);
-  assert.equal(app.api_painel('Rita RH', '4').totais.pessoas, 2);
+  assert.throws(() => app.api_painel('Lia Supervisora Teste', pinDe(app, 'Lia Supervisora Teste')), /só para gestores/);
+  assert.equal(app.api_painel('Gil Gestor Teste', pinDe(app, 'Gil Gestor Teste')).totais.lideres, 3);
+  assert.equal(app.api_painel('Rita RH Teste', pinDe(app, 'Rita RH Teste')).totais.lideres, 4);
 });
 
-t('pdf: dono e gestor podem; outro lider nao', () => {
-  const app = appPronto();
-  const ana = app.api_salvarPessoa('Lia Teste', '1', { nome: 'Ana', loja: 'Loja 01' });
-  app.api_salvarAcomp('Lia Teste', '1', { pessoaId: ana.id, data: '2026-11-10', conversado: 'x', missao: 'y' });
-  const r = app.api_pdf('Lia Teste', '1', ana.id);
-  assert.ok(Buffer.from(r.base64, 'base64').toString().startsWith('%PDF'));
-  assert.ok(r.nome.includes('Ana'));
-  assert.ok(app.api_pdf('Gil Teste', '3', ana.id).base64);
-  assert.throws(() => app.api_pdf('Leo Teste', '2', ana.id), /não tem acesso/);
+t('pdf: dono e gestor podem; lider de outra loja nao', () => {
+  const app = appPronto(); const pin = pinDe(app, 'Lia Supervisora Teste');
+  const ana = app.ler_('colabs').find((c) => c.nome === 'Ana Apoio Teste');
+  app.api_salvarAcomp('Lia Supervisora Teste', pin, { pessoaId: ana.id, data: '2026-11-10', conversado: 'x', missao: 'y' });
+  const r = app.api_pdf('Lia Supervisora Teste', pin, ana.id);
+  assert.ok(Buffer.from(r.base64, 'base64').toString().startsWith('%PDF') && r.nome.includes('Ana'));
+  assert.ok(app.api_pdf('Gil Gestor Teste', pinDe(app, 'Gil Gestor Teste'), ana.id).base64);
+  assert.throws(() => app.api_pdf('Leo Multiplicador Teste', pinDe(app, 'Leo Multiplicador Teste'), ana.id), /não tem acesso/);
 });
 
 t('projeto independente (fora da planilha) cria a propria planilha', () => {
-  const app = carregarApp(arqs, { independente: true });
+  const app = carregarApp(arqs, { independente: true, factorial: FACTORIAL_TESTE });
   const msg = app.prepararPlanilha();
-  assert.ok(msg.includes('docs.google.com'));
-  assert.deepEqual(Object.keys(app.ss.abas).sort(), ['Acompanhamentos', 'Lideres', 'Pessoas']);
+  assert.ok(msg.includes('docs.google.com') && msg.includes('Colaboradores:'));
+  assert.deepEqual(Object.keys(app.ss.abas).sort(), ['Acompanhamentos', 'Colaboradores', 'Lideres']);
 });
 
 console.log('\n' + ok + ' testes ok');
