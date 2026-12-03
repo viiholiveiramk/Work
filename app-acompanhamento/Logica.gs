@@ -59,12 +59,13 @@ function setorDasLojas_(lojas) {
   return SETOR_BASE;
 }
 
-// Quem aparece como "responsavel" na lista: pelo cargo no Factorial. RH pode corrigir na aba Lideres.
+// Quem aparece como "responsavel" na lista, pelo cargo escrito no fechamento: multiplicador(a), supervisor comercial,
+// apoio responsavel (e qualquer cargo com "responsavel") = lider; gestor = gestor; RH = rh. O RH pode corrigir na aba Lideres.
 function papelPeloCargo_(cargo) {
   var n = norm_(cargo);
-  if (/rh \(recursos/.test(n)) return 'rh';
-  if (/^gestor/.test(n)) return 'gestor';
-  if (/^(supervisor|multiplicador)/.test(n)) return 'lider';
+  if (/\brh\b|recursos humanos/.test(n)) return 'rh';
+  if (/\bgestor/.test(n)) return 'gestor';
+  if (/multiplicador|supervisor|respons[a]vel/.test(n)) return 'lider';
   return '';
 }
 
@@ -143,6 +144,59 @@ function equipeDe_(lider, colabs) {
     if (porLoja.length) return porLoja;
   }
   return outros.filter(function (c) { return c.setor === lider.setor; });
+}
+
+// ---------- fechamento (planilha mensal; a ultima aba com tabela de pessoas e a mais nova) ----------
+function nomeBonito_(s) {
+  s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  if (s !== s.toUpperCase()) return s;
+  return s.toLowerCase().split(' ').map(function (p, i) {
+    return (i > 0 && /^(de|da|do|das|dos|e)$/.test(p)) ? p : p.charAt(0).toUpperCase() + p.slice(1);
+  }).join(' ');
+}
+
+function acharColuna_(celulas, re) {
+  for (var i = 0; i < celulas.length; i++) { if (re.test(celulas[i])) return i; }
+  return -1;
+}
+
+// Le a matriz de valores de UMA aba. Procura nas primeiras linhas o cabecalho (nome + cargo [+ loja]) e le as pessoas abaixo.
+// So le nome, cargo e loja: salarios e descontos nunca sao copiados.
+function lerFechamento_(m) {
+  for (var i = 0; i < Math.min(m.length, 30); i++) {
+    var cel = m[i].map(norm_);
+    var iNome = acharColuna_(cel, /^(nome|nome completo|colaborador|funcionario|nome do colaborador|nome do funcionario)\b/);
+    var iCargo = acharColuna_(cel, /^(cargo|funcao|emprego)\b/);
+    if (iNome < 0 || iCargo < 0) continue;
+    var iLoja = acharColuna_(cel, /^(loja|setor|equipe|filial|unidade|departamento|local|centro de custo)\b/);
+    var pessoas = [];
+    for (var r = i + 1; r < m.length; r++) {
+      var nome = String(m[r][iNome] == null ? '' : m[r][iNome]).trim();
+      var cargo = String(m[r][iCargo] == null ? '' : m[r][iCargo]).trim();
+      if (!nome || !cargo || /^(sub)?total\b/i.test(norm_(nome)) || nome.split(' ').length < 2) continue;
+      var equipe = '';
+      if (iLoja >= 0) {
+        var v = m[r][iLoja];
+        equipe = (typeof v === 'number' || /^\d{1,2}$/.test(String(v).trim())) ? 'Loja ' + v : String(v == null ? '' : v).trim();
+      } else {
+        for (var c = 0; c < m[r].length; c++) { if (/loja\s*0*\d+/i.test(String(m[r][c]))) { equipe = String(m[r][c]); break; } }
+      }
+      pessoas.push({ nome: nomeBonito_(nome), cargo: cargo, equipe: equipe });
+    }
+    if (!pessoas.length) continue;
+    return { ok: true, linhaCabecalho: i + 1, colunas: { nome: String(m[i][iNome]), cargo: String(m[i][iCargo]), loja: iLoja >= 0 ? String(m[i][iLoja]) : '(procurei "Loja nn" em cada linha)' }, pessoas: pessoas };
+  }
+  return { ok: false, pessoas: [] };
+}
+
+// Resumo sem nomes: quantos por cargo e por setor (para conferir se o app entendeu o fechamento).
+function resumoDoFechamento_(pessoas) {
+  var porCargo = {}, porSetor = {};
+  pessoas.forEach(function (p) {
+    var c = p.cargo.toUpperCase(); porCargo[c] = (porCargo[c] || 0) + 1;
+    var s = setorDasLojas_(lojasDe_(p.equipe)); porSetor[s] = (porSetor[s] || 0) + 1;
+  });
+  return { porCargo: porCargo, porSetor: porSetor };
 }
 
 // Devolve a lista de erros (em portugues). Lista vazia = pode salvar.
@@ -277,7 +331,7 @@ function htmlRelatorio_(pessoa, acomps, liderNome, logo, hoje) {
 
 if (typeof module !== 'undefined') {
   module.exports = { DIAS_ALERTA: DIAS_ALERTA, SETOR_GESTAO: SETOR_GESTAO, SETOR_BASE: SETOR_BASE, hojeStr_: hojeStr_, diasEntre_: diasEntre_, dataBR_: dataBR_,
-    esc_: esc_, novoId_: novoId_, norm_: norm_, slug_: slug_, lojasDe_: lojasDe_, setorDasLojas_: setorDasLojas_, papelPeloCargo_: papelPeloCargo_,
+    esc_: esc_, novoId_: novoId_, norm_: norm_, slug_: slug_, lojasDe_: lojasDe_, setorDasLojas_: setorDasLojas_, papelPeloCargo_: papelPeloCargo_, nomeBonito_: nomeBonito_, lerFechamento_: lerFechamento_, resumoDoFechamento_: resumoDoFechamento_,
     colaboradoresDoFactorial_: colaboradoresDoFactorial_, mesclarLideres_: mesclarLideres_, equipeDe_: equipeDe_,
     validarAcomp_: validarAcomp_, ordenarAcomps_: ordenarAcomps_, acompsDaPessoa_: acompsDaPessoa_, ultimoDaPessoa_: ultimoDaPessoa_,
     statusPessoa_: statusPessoa_, nomesVisiveis_: nomesVisiveis_, podeVerPessoa_: podeVerPessoa_, painelGestor_: painelGestor_, htmlRelatorio_: htmlRelatorio_ };

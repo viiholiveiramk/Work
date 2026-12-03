@@ -68,12 +68,13 @@ function setorDasLojas_(lojas) {
   return SETOR_BASE;
 }
 
-// Quem aparece como "responsavel" na lista: pelo cargo no Factorial. RH pode corrigir na aba Lideres.
+// Quem aparece como "responsavel" na lista, pelo cargo escrito no fechamento: multiplicador(a), supervisor comercial,
+// apoio responsavel (e qualquer cargo com "responsavel") = lider; gestor = gestor; RH = rh. O RH pode corrigir na aba Lideres.
 function papelPeloCargo_(cargo) {
   var n = norm_(cargo);
-  if (/rh \(recursos/.test(n)) return 'rh';
-  if (/^gestor/.test(n)) return 'gestor';
-  if (/^(supervisor|multiplicador)/.test(n)) return 'lider';
+  if (/\brh\b|recursos humanos/.test(n)) return 'rh';
+  if (/\bgestor/.test(n)) return 'gestor';
+  if (/multiplicador|supervisor|respons[a]vel/.test(n)) return 'lider';
   return '';
 }
 
@@ -152,6 +153,59 @@ function equipeDe_(lider, colabs) {
     if (porLoja.length) return porLoja;
   }
   return outros.filter(function (c) { return c.setor === lider.setor; });
+}
+
+// ---------- fechamento (planilha mensal; a ultima aba com tabela de pessoas e a mais nova) ----------
+function nomeBonito_(s) {
+  s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  if (s !== s.toUpperCase()) return s;
+  return s.toLowerCase().split(' ').map(function (p, i) {
+    return (i > 0 && /^(de|da|do|das|dos|e)$/.test(p)) ? p : p.charAt(0).toUpperCase() + p.slice(1);
+  }).join(' ');
+}
+
+function acharColuna_(celulas, re) {
+  for (var i = 0; i < celulas.length; i++) { if (re.test(celulas[i])) return i; }
+  return -1;
+}
+
+// Le a matriz de valores de UMA aba. Procura nas primeiras linhas o cabecalho (nome + cargo [+ loja]) e le as pessoas abaixo.
+// So le nome, cargo e loja: salarios e descontos nunca sao copiados.
+function lerFechamento_(m) {
+  for (var i = 0; i < Math.min(m.length, 30); i++) {
+    var cel = m[i].map(norm_);
+    var iNome = acharColuna_(cel, /^(nome|nome completo|colaborador|funcionario|nome do colaborador|nome do funcionario)\b/);
+    var iCargo = acharColuna_(cel, /^(cargo|funcao|emprego)\b/);
+    if (iNome < 0 || iCargo < 0) continue;
+    var iLoja = acharColuna_(cel, /^(loja|setor|equipe|filial|unidade|departamento|local|centro de custo)\b/);
+    var pessoas = [];
+    for (var r = i + 1; r < m.length; r++) {
+      var nome = String(m[r][iNome] == null ? '' : m[r][iNome]).trim();
+      var cargo = String(m[r][iCargo] == null ? '' : m[r][iCargo]).trim();
+      if (!nome || !cargo || /^(sub)?total\b/i.test(norm_(nome)) || nome.split(' ').length < 2) continue;
+      var equipe = '';
+      if (iLoja >= 0) {
+        var v = m[r][iLoja];
+        equipe = (typeof v === 'number' || /^\d{1,2}$/.test(String(v).trim())) ? 'Loja ' + v : String(v == null ? '' : v).trim();
+      } else {
+        for (var c = 0; c < m[r].length; c++) { if (/loja\s*0*\d+/i.test(String(m[r][c]))) { equipe = String(m[r][c]); break; } }
+      }
+      pessoas.push({ nome: nomeBonito_(nome), cargo: cargo, equipe: equipe });
+    }
+    if (!pessoas.length) continue;
+    return { ok: true, linhaCabecalho: i + 1, colunas: { nome: String(m[i][iNome]), cargo: String(m[i][iCargo]), loja: iLoja >= 0 ? String(m[i][iLoja]) : '(procurei "Loja nn" em cada linha)' }, pessoas: pessoas };
+  }
+  return { ok: false, pessoas: [] };
+}
+
+// Resumo sem nomes: quantos por cargo e por setor (para conferir se o app entendeu o fechamento).
+function resumoDoFechamento_(pessoas) {
+  var porCargo = {}, porSetor = {};
+  pessoas.forEach(function (p) {
+    var c = p.cargo.toUpperCase(); porCargo[c] = (porCargo[c] || 0) + 1;
+    var s = setorDasLojas_(lojasDe_(p.equipe)); porSetor[s] = (porSetor[s] || 0) + 1;
+  });
+  return { porCargo: porCargo, porSetor: porSetor };
 }
 
 // Devolve a lista de erros (em portugues). Lista vazia = pode salvar.
@@ -286,7 +340,7 @@ function htmlRelatorio_(pessoa, acomps, liderNome, logo, hoje) {
 
 if (typeof module !== 'undefined') {
   module.exports = { DIAS_ALERTA: DIAS_ALERTA, SETOR_GESTAO: SETOR_GESTAO, SETOR_BASE: SETOR_BASE, hojeStr_: hojeStr_, diasEntre_: diasEntre_, dataBR_: dataBR_,
-    esc_: esc_, novoId_: novoId_, norm_: norm_, slug_: slug_, lojasDe_: lojasDe_, setorDasLojas_: setorDasLojas_, papelPeloCargo_: papelPeloCargo_,
+    esc_: esc_, novoId_: novoId_, norm_: norm_, slug_: slug_, lojasDe_: lojasDe_, setorDasLojas_: setorDasLojas_, papelPeloCargo_: papelPeloCargo_, nomeBonito_: nomeBonito_, lerFechamento_: lerFechamento_, resumoDoFechamento_: resumoDoFechamento_,
     colaboradoresDoFactorial_: colaboradoresDoFactorial_, mesclarLideres_: mesclarLideres_, equipeDe_: equipeDe_,
     validarAcomp_: validarAcomp_, ordenarAcomps_: ordenarAcomps_, acompsDaPessoa_: acompsDaPessoa_, ultimoDaPessoa_: ultimoDaPessoa_,
     statusPessoa_: statusPessoa_, nomesVisiveis_: nomesVisiveis_, podeVerPessoa_: podeVerPessoa_, painelGestor_: painelGestor_, htmlRelatorio_: htmlRelatorio_ };
@@ -302,7 +356,10 @@ var CAB = {
   colabs: ['id', 'nome', 'cargo', 'lojas', 'setor', 'responsavel', 'ativo'],
   acomps: ['id', 'data', 'pessoaId', 'lider', 'intencao', 'conversado', 'gravou', 'resumo', 'missao', 'resultado', 'criadoEm']
 };
-// Planilha "Factorial (colunas do painel)" - a mesma que o painel de RH usa. Pode ser trocada na propriedade FACTORIAL_PLANILHA_ID.
+// Fonte principal: os fechamentos mensais (Excel no Drive). Vale a ULTIMA aba que tiver a tabela de pessoas.
+// Pode ser trocada na propriedade FECHAMENTO_IDS (codigos separados por virgula) e, se quiser uma aba especifica, FECHAMENTO_ABA.
+var FECHAMENTOS_PADRAO = ['1AGBN9d9a3ykdfLyUKg2dcfTD5pjkar1E', '1aSK9yL0taHe0b5V66tV6oUHjQX9uBsj5']; // FECHAMENTO TINTOMAX 2026 e Fechamento Cooperativa 2026
+// Plano B (se o fechamento nao abrir): planilha "Factorial (colunas do painel)" do painel de RH. Propriedade FACTORIAL_PLANILHA_ID.
 var FACTORIAL_PLANILHA_ID_PADRAO = '1FBVF3TDpLy6bVlcONxvzpgdzBpjrTMQ61oZZMUYwct4';
 
 // ---------- site ----------
@@ -317,7 +374,7 @@ function doGet() {
 function onOpen() {
   try {
     SpreadsheetApp.getUi().createMenu('Acompanhamentos')
-      .addItem('Preparar planilha', 'prepararPlanilha').addItem('Atualizar colaboradores', 'atualizarColaboradores').addToUi();
+      .addItem('Preparar planilha', 'prepararPlanilha').addItem('Atualizar colaboradores', 'atualizarColaboradores').addItem('Diagnosticar fechamento', 'diagnosticarFechamento').addToUi();
   } catch (e) { /* fora da planilha */ }
 }
 
@@ -340,10 +397,11 @@ function prepararPlanilha() {
   var msg = 'Planilha: ' + ss.getUrl();
   try {
     var r = atualizarColaboradores();
-    msg += ' | Colaboradores: ' + r.colaboradores + ' | Responsáveis: ' + r.lideres + ' (veja a aba Lideres: PIN, papel e gestor).';
+    msg += ' | Fonte: ' + r.fonte + ' | Colaboradores: ' + r.colaboradores + ' | Responsáveis: ' + r.lideres + ' (veja a aba Lideres: PIN, papel e gestor).';
   } catch (e) {
-    msg += ' | Não consegui ler o Factorial: ' + e.message;
+    msg += ' | Não consegui ler os colaboradores: ' + e.message;
   }
+  try { msg += ' | ' + ligarAtualizacaoDiaria(); } catch (e) { msg += ' | Não liguei a atualização diária: ' + e.message; }
   Logger.log(msg);
   return msg;
 }
@@ -390,7 +448,62 @@ function escreverAba_(chave, objetos) {
   sh.getRange(1, 1, linhas.length, cab.length).setValues(linhas);
 }
 
-// ---------- colaboradores (vem do Factorial do painel de RH) ----------
+// ---------- colaboradores (vem do fechamento; plano B: Factorial do painel) ----------
+// Abre uma planilha. Se for Excel (.xlsx), faz uma copia convertida para Planilha Google (apagada logo depois).
+function abrirPlanilha_(id) {
+  var arq = DriveApp.getFileById(id);
+  if (arq.getMimeType() === 'application/vnd.google-apps.spreadsheet') return { ss: SpreadsheetApp.openById(id), temporario: '' };
+  var resp = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/copy?supportsAllDrives=true', {
+    method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    payload: JSON.stringify({ name: 'tmp-acompanhamentos-' + new Date().getTime(), mimeType: 'application/vnd.google-apps.spreadsheet' }),
+    muteHttpExceptions: true
+  });
+  if (resp.getResponseCode() >= 300) throw new Error('Não consegui abrir o fechamento (' + resp.getResponseCode() + '): ' + resp.getContentText().slice(0, 160));
+  var tmp = JSON.parse(resp.getContentText()).id;
+  return { ss: SpreadsheetApp.openById(tmp), temporario: tmp };
+}
+
+function idsDoFechamento_() {
+  var p = PropertiesService.getScriptProperties().getProperty('FECHAMENTO_IDS');
+  return p ? p.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; }) : FECHAMENTOS_PADRAO;
+}
+
+// Le um fechamento: da ultima aba para a primeira, a primeira que tiver tabela de pessoas.
+function lerUmFechamento_(id) {
+  var aberto = abrirPlanilha_(id);
+  try {
+    var nomeAba = PropertiesService.getScriptProperties().getProperty('FECHAMENTO_ABA');
+    var abas = aberto.ss.getSheets();
+    var candidatas = nomeAba ? abas.filter(function (a) { return a.getName() === nomeAba; }) : abas.slice().reverse();
+    var vistas = [];
+    for (var i = 0; i < candidatas.length; i++) {
+      var r = lerFechamento_(candidatas[i].getDataRange().getValues());
+      vistas.push(candidatas[i].getName());
+      if (r.ok) { r.aba = candidatas[i].getName(); r.abasVistas = vistas; return r; }
+    }
+    return { ok: false, pessoas: [], abasVistas: vistas };
+  } finally {
+    if (aberto.temporario) DriveApp.getFileById(aberto.temporario).setTrashed(true);
+  }
+}
+
+// Todas as pessoas dos fechamentos (sem repetir). Devolve tambem o que foi entendido de cada um, para o diagnostico.
+function lerFechamentos_() {
+  var vistos = {}, linhas = [], diag = [];
+  idsDoFechamento_().forEach(function (id) {
+    var r;
+    try { r = lerUmFechamento_(id); } catch (e) { diag.push({ id: id, erro: e.message }); return; }
+    diag.push({ id: id, ok: r.ok, aba: r.aba, abasVistas: r.abasVistas, linhaCabecalho: r.linhaCabecalho, colunas: r.colunas, pessoas: r.pessoas.length, resumo: resumoDoFechamento_(r.pessoas) });
+    r.pessoas.forEach(function (p) {
+      var chave = slug_(p.nome);
+      if (vistos[chave]) return;
+      vistos[chave] = true;
+      linhas.push({ nome: p.nome, sobrenome: '', desligamento: '', cargo: p.cargo, equipe: p.equipe, motivo: '' });
+    });
+  });
+  return { linhas: linhas, diag: diag };
+}
+
 function lerFactorial_() {
   var id = PropertiesService.getScriptProperties().getProperty('FACTORIAL_PLANILHA_ID') || FACTORIAL_PLANILHA_ID_PADRAO;
   var v = SpreadsheetApp.openById(id).getSheets()[0].getDataRange().getValues();
@@ -405,10 +518,14 @@ function lerFactorial_() {
 
 function gerarPin_() { return String(1000 + Math.floor(Math.random() * 9000)); }
 
-// Traz os colaboradores ativos do Factorial e monta a lista de responsaveis. Pode rodar de novo quando quiser:
+// Traz as pessoas do fechamento (ultima aba) e monta a lista de responsaveis. Roda sozinho todo dia, e pode rodar quando quiser:
 // PIN, papel e gestor que voce editou na aba Lideres, e o "responsavel" que voce preencheu na aba Colaboradores, ficam.
 function atualizarColaboradores() {
-  var novos = colaboradoresDoFactorial_(lerFactorial_());
+  var fonte = 'fechamento', fech = { linhas: [], diag: [] };
+  try { fech = lerFechamentos_(); } catch (e) { fech.diag.push({ erro: e.message }); }
+  var linhas = fech.linhas;
+  if (!linhas.length) { fonte = 'Factorial (plano B)'; linhas = lerFactorial_(); }
+  var novos = colaboradoresDoFactorial_(linhas);
   var antigos = {};
   ler_('colabs').forEach(function (c) { antigos[c.id] = c; });
   novos.forEach(function (c) { if (antigos[c.id]) c.responsavel = antigos[c.id].responsavel || ''; });
@@ -418,7 +535,33 @@ function atualizarColaboradores() {
   var lideres = mesclarLideres_(existentes, novos, gerar);
   escreverAba_('colabs', novos);
   escreverAba_('lideres', lideres);
-  return { colaboradores: novos.length, lideres: lideres.length };
+  return { colaboradores: novos.length, lideres: lideres.length, fonte: fonte };
+}
+
+// Mostra, sem nomes nem valores, o que o app entendeu do fechamento: abas, cabecalho, colunas e quantos por cargo e setor.
+function diagnosticarFechamento() {
+  var fech = lerFechamentos_(), out = [];
+  fech.diag.forEach(function (d) {
+    if (d.erro) { out.push('Arquivo ' + (d.id || '') + ': ERRO - ' + d.erro); return; }
+    out.push('Arquivo ' + d.id + ': ' + (d.ok ? 'aba "' + d.aba + '", cabeçalho na linha ' + d.linhaCabecalho + ', colunas nome="' + d.colunas.nome + '" cargo="' + d.colunas.cargo + '" loja="' + d.colunas.loja + '", ' + d.pessoas + ' pessoas'
+      : 'NÃO achei tabela com colunas Nome e Cargo. Abas vistas: ' + (d.abasVistas || []).join(', ')));
+    if (d.ok) {
+      out.push('  Por cargo: ' + Object.keys(d.resumo.porCargo).sort().map(function (k) { return k + ' (' + d.resumo.porCargo[k] + ')'; }).join('; '));
+      out.push('  Por setor: ' + Object.keys(d.resumo.porSetor).sort().map(function (k) { return k + ' (' + d.resumo.porSetor[k] + ')'; }).join('; '));
+    }
+  });
+  var texto = out.join('\n');
+  Logger.log(texto);
+  return texto;
+}
+
+// Liga a atualizacao automatica (todo dia, de madrugada). Pode rodar de novo sem duplicar.
+function ligarAtualizacaoDiaria() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'atualizarColaboradores') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('atualizarColaboradores').timeBased().everyDays(1).atHour(5).create();
+  return 'Atualização diária ligada (todo dia por volta das 5h).';
 }
 
 // ---------- acesso (nome + PIN) ----------

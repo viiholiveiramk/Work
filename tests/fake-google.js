@@ -6,6 +6,7 @@ function criarPlanilha(id) {
   const abas = {};
   const mk = (nome) => {
     const sh = { nome, linhas: [] };
+    sh.getName = () => nome;
     sh.getLastRow = () => sh.linhas.length;
     sh.appendRow = (r) => { sh.linhas.push(r.slice()); };
     sh.setFrozenRows = () => {};
@@ -35,11 +36,18 @@ function carregarApp(arquivos, opcoes) {
   const fat = criarPlanilha('fatorial-teste');
   if (opcoes.factorial) { const sh = fat.insertSheet('factorial_minimo.csv'); opcoes.factorial.forEach((l) => sh.appendRow(l)); }
   const props = {};
+  const lixeira = [], gatilhos = [];
+  // fechamento falso: abas da mais antiga para a mais nova (a ultima, "Resumo", nao tem tabela de pessoas)
+  const fech = criarPlanilha('fechamento-teste');
+  if (opcoes.fechamento) {
+    Object.keys(opcoes.fechamento).forEach((nome) => { const sh = fech.insertSheet(nome); opcoes.fechamento[nome].forEach((l) => sh.appendRow(l)); });
+    props.FECHAMENTO_IDS = 'fech-xlsx';
+  }
   const ctx = {
     console,
     SpreadsheetApp: {
       getActiveSpreadsheet: () => (opcoes.independente ? null : ss),
-      openById: (id) => (id === 'planilha-teste' ? ss : fat),
+      openById: (id) => (id === 'planilha-teste' ? ss : (id === 'fechamento-teste' ? fech : fat)),
       create: () => ss,
       getUi: () => ({ createMenu: () => ({ addItem() { return this; }, addToUi() {} }) }),
     },
@@ -51,10 +59,21 @@ function carregarApp(arquivos, opcoes) {
       createHtmlOutput: (html) => ({ html, getBlob: () => ({ getAs: () => ({ getBytes: () => Buffer.from('%PDF-FALSO ' + html.length) }) }) }),
     },
     Logger: { log() {} },
+    DriveApp: { getFileById: (id) => {
+      if (id !== 'fech-xlsx' && id !== 'fechamento-teste') throw new Error('Sem acesso ao arquivo ' + id);
+      return { getMimeType: () => (id === 'fech-xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/vnd.google-apps.spreadsheet'), setTrashed: () => lixeira.push(id) };
+    } },
+    UrlFetchApp: { fetch: () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ id: 'fechamento-teste' }) }) },
+    ScriptApp: {
+      getOAuthToken: () => 'token-falso',
+      getProjectTriggers: () => gatilhos.map((g) => ({ getHandlerFunction: () => g.fn, _g: g })),
+      deleteTrigger: (t) => { gatilhos.splice(gatilhos.indexOf(t._g), 1); },
+      newTrigger: (fn) => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create: () => gatilhos.push({ fn }) }) }) }) }),
+    },
   };
   vm.createContext(ctx);
   arquivos.forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f }));
-  ctx.ss = ss;
+  ctx.ss = ss; ctx.lixeira = lixeira; ctx.gatilhos = gatilhos;
   return ctx;
 }
 
@@ -74,4 +93,19 @@ const FACTORIAL_TESTE = [
   f('Eva', 'Contabilidade DP', 'RH (RECURSOS HUMANOS), Analista - 1', 'Recursos Humanos'),
   f('Perfil', 'Sem Uso', 'APOIO COMERCIAL, Auxiliar - 2', 'Loja 07', '', 'Perfil sem utilização'),
 ];
-module.exports = { carregarApp, FACTORIAL_TESTE };
+// Fechamento INVENTADO: tem coluna de salario (que o app nunca pode copiar) e uma ultima aba sem tabela.
+const sal = (n) => 1000 + n * 111;
+const FECHAMENTO_TESTE = {
+  Out: [['FECHAMENTO OUTUBRO'], [], ['Loja', 'Nome', 'Cargo', 'Salário'], ['LOJA 07', 'PESSOA ANTIGA TESTE', 'APOIO COMERCIAL', sal(1)]],
+  Dez: [['FECHAMENTO DEZEMBRO'], [], ['Loja', 'Nome', 'Cargo', 'Salário'],
+    ['LOJA 07', 'LIA SUPERVISORA TESTE', 'SUPERVISOR COMERCIAL', sal(2)],
+    ['LOJA 07', 'ANA APOIO TESTE', 'APOIO COMERCIAL', sal(3)],
+    ['LOJA 07', 'BIA APOIO RESP TESTE', 'APOIO RESPONSÁVEL', sal(4)],
+    [12, 'LEO MULTIPLICADOR TESTE', 'MULTIPLICADOR DE CAIXA', sal(5)],
+    [12, 'MARIA MULTIPLICADORA TESTE', 'MULTIPLICADORA DE EXPEDIÇÃO', sal(6)],
+    [12, 'CRIS CAIXA TESTE', 'APOIO LOGÍSTICO', sal(7)],
+    ['Loja 05, Loja 07, Loja 08, Loja 12', 'GIL GESTOR TESTE', 'GESTOR COMERCIAL', sal(8)],
+    ['', 'TOTAL GERAL', '', sal(100)]],
+  Resumo: [['Resumo do mês'], ['Total pago', 99999]],
+};
+module.exports = { carregarApp, FACTORIAL_TESTE, FECHAMENTO_TESTE, sal };

@@ -2,13 +2,15 @@
 
 O que é: um site simples. O líder escolhe seu nome, coloca o PIN, cadastra as pessoas da equipe e, a cada acompanhamento,
 preenche poucos campos (e cola o resumo da gravação, se gravou). O site gera o PDF da pessoa e manda tudo para o painel do gestor.
-Tudo fica numa planilha Google que só você (RH) abre.
+Tudo fica numa planilha Google que só você (RH) abre. As pessoas vêm do fechamento mensal, sem nada para cadastrar.
 
 ## Passo a passo
 1. Abra [script.google.com](https://script.google.com) com a mesma conta do painel de RH (a que enxerga a planilha "Factorial (colunas do painel)") e clique em **Novo projeto**.
 2. Apague o código que aparece e cole **todo** o conteúdo do arquivo `app-acompanhamento/dist/Acompanhamentos.gs`. Salve (disquete).
 3. Na lista de funções (ao lado de Executar), escolha **prepararPlanilha** e clique em **Executar**. Aceite as permissões (Avançado → Acessar → Permitir).
-   Ela cria a planilha **Acompanhamentos Tintomax** e já traz os colaboradores ativos do Factorial. O link da planilha e as contagens aparecem em **Registro de execução**.
+   Ela cria a planilha **Acompanhamentos Tintomax**, traz as pessoas do **fechamento** e liga a atualização automática diária. O link da planilha e as contagens aparecem em **Registro de execução**.
+   O Google vai pedir acesso ao Drive (para abrir o fechamento, que é um arquivo Excel). A conta que roda precisa conseguir **abrir** os arquivos FECHAMENTO TINTOMAX 2026 e Fechamento Cooperativa 2026.
+   Depois rode **diagnosticarFechamento**: ela mostra, sem nomes nem valores, qual aba e quais colunas o app entendeu e quantas pessoas há por cargo e por setor. Se algo estiver estranho, me mande esse texto.
 4. Abra a planilha. Na aba **Lideres** estão os responsáveis, já com **PIN**, setor, lojas e gestor. Confira e corrija:
    - `papel`: **lider**, **gestor** ou **rh**
    - `gestor`: o nome do gestor da pessoa
@@ -17,15 +19,16 @@ Tudo fica numa planilha Google que só você (RH) abre.
 6. Entregue a cada responsável o link e o PIN dele.
 
 ## Como o site sabe quem é quem
-- **Colaboradores** vem da planilha do Factorial do painel: nome completo, cargo e loja(s). Desligados e perfis sem utilização ficam de fora.
-- **Setor** vem das lojas, com o mesmo mapa do painel (Norte, Sul Joinville, Sul Praias, Sudeste, Nordeste, Litoral). Gestores e RH ficam em "Gestão e RH"; quem não tem loja fica em "Base (apoio)".
-- **Responsável** pelo cargo: supervisor e multiplicador = lider; gestor = gestor; RH (Recursos Humanos) = rh. O gestor de cada lider é o gestor que tem a loja dele.
-- **Equipe de cada responsável** (os nomes que ele vê para escolher): primeiro quem tem o nome dele na coluna `responsavel` da aba Colaboradores; se ninguém, quem trabalha na mesma loja; se ainda não houver, o mesmo setor. Gestores e RH nunca aparecem como equipe de ninguém.
-- Se a equipe de alguém aparecer errada, escreva o nome dele na coluna `responsavel` dos colaboradores certos. Isso vale sobre a regra da loja.
+- **Colaboradores** vem do **fechamento** (FECHAMENTO TINTOMAX 2026 e Fechamento Cooperativa 2026): vale a **última aba** que tiver uma tabela com as colunas **Nome** e **Cargo** (e **Loja**). Só nome, cargo e loja são lidos; **salários e descontos nunca são copiados**.
+- Quando você criar a aba de um mês novo, o app passa a usá-la sozinho. A leitura roda **todo dia por volta das 5h** e também quando você rodar **atualizarColaboradores**.
+- **Setor** vem da loja, com o mesmo mapa do painel (Norte, Sul Joinville, Sul Praias, Sudeste, Nordeste, Litoral). Gestores e RH ficam em "Gestão e RH"; quem não tem loja fica em "Base (apoio)".
+- **Responsável** pelo cargo escrito no fechamento: **multiplicador(a)**, **supervisor comercial** e **apoio responsável** = lider; **gestor** = gestor; **RH** = rh. O gestor de cada líder é o gestor que tem a loja dele.
+- **Equipe de cada responsável** (os nomes que ele vê): primeiro quem tem o nome dele na coluna `responsavel` da aba Colaboradores; se ninguém, quem trabalha na mesma loja; se ainda não houver, o mesmo setor. Gestores e RH nunca aparecem como equipe de ninguém.
+- Se o fechamento não abrir, o app usa como plano B a planilha do Factorial do painel (de 06/10/2026) e avisa na mensagem.
+- Para usar outros arquivos ou uma aba específica, crie as propriedades de script `FECHAMENTO_IDS` (códigos separados por vírgula) e `FECHAMENTO_ABA`.
 
-## Atualizar a lista de colaboradores
-Rode **atualizarColaboradores** (mesma lista de funções). PIN, papel e gestor que você editou, e o `responsavel` que você digitou, **não se perdem**.
-**Atenção:** a planilha do Factorial do painel foi gerada em 06/10/2026. Contratados e desligados depois dessa data só aparecem quando essa planilha for atualizada (ou quando o painel passar a ler o Factorial direto). Para usar outra planilha, crie a propriedade de script `FACTORIAL_PLANILHA_ID` com o código dela.
+## Atualizar a lista
+Rode **atualizarColaboradores** quando quiser (sai na hora, sem esperar as 5h). PIN, papel e gestor que você editou na aba Lideres, e o `responsavel` que você digitou na aba Colaboradores, **não se perdem**.
 
 ## Quem vê o quê
 - **lider**: só a equipe dele. Escolhe o colaborador, preenche e gera PDF.

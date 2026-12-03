@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const L = require('../app-acompanhamento/Logica.gs');
-const { carregarApp, FACTORIAL_TESTE } = require('./fake-google.js');
+const { carregarApp, FACTORIAL_TESTE, FECHAMENTO_TESTE, sal } = require('./fake-google.js');
 
 let ok = 0;
 function t(nome, fn) { fn(); ok++; console.log('ok -', nome); }
@@ -187,6 +187,44 @@ t('pdf: dono e gestor podem; lider de outra loja nao', () => {
   assert.ok(Buffer.from(r.base64, 'base64').toString().startsWith('%PDF') && r.nome.includes('Ana'));
   assert.ok(app.api_pdf('Gil Gestor Teste', pinDe(app, 'Gil Gestor Teste'), ana.id).base64);
   assert.throws(() => app.api_pdf('Leo Multiplicador Teste', pinDe(app, 'Leo Multiplicador Teste'), ana.id), /não tem acesso/);
+});
+
+t('fechamento: usa a ULTIMA aba com tabela (pula "Resumo"), converte o Excel, apaga a copia e nunca copia salario', () => {
+  const app = carregarApp(arqs, { factorial: FACTORIAL_TESTE, fechamento: FECHAMENTO_TESTE });
+  const msg = app.prepararPlanilha();
+  assert.ok(msg.includes('Fonte: fechamento'), msg);
+  const nomes = Array.from(app.ler_('colabs').map((c) => c.nome)).sort();
+  assert.deepEqual(nomes, ['Ana Apoio Teste', 'Bia Apoio Resp Teste', 'Cris Caixa Teste', 'Gil Gestor Teste', 'Leo Multiplicador Teste', 'Lia Supervisora Teste', 'Maria Multiplicadora Teste']);
+  assert.deepEqual(Array.from(app.lixeira), ['fechamento-teste']); // copia convertida foi para a lixeira
+  const tudo = JSON.stringify([app.ss.abas.Colaboradores.linhas, app.ss.abas.Lideres.linhas]);
+  for (let i = 1; i <= 8; i++) assert.ok(!tudo.includes(String(sal(i))), 'salario copiado');
+  const l = Array.from(app.ler_('lideres')).map((x) => x.nome + '|' + x.papel);
+  assert.ok(l.includes('Bia Apoio Resp Teste|lider') && l.includes('Maria Multiplicadora Teste|lider') && l.includes('Leo Multiplicador Teste|lider') && l.includes('Gil Gestor Teste|gestor') && l.includes('Lia Supervisora Teste|lider'));
+  assert.ok(!l.some((x) => x.startsWith('Ana Apoio') || x.startsWith('Cris')));
+  const setores = Array.from(app.api_setores().map((s) => s.setor));
+  assert.ok(setores.includes('Sul Joinville') && setores.includes('Sul Praias'));
+});
+
+t('diagnostico do fechamento: mostra aba, colunas e contagens, sem nomes nem valores', () => {
+  const app = carregarApp(arqs, { factorial: FACTORIAL_TESTE, fechamento: FECHAMENTO_TESTE });
+  app.prepararPlanilha();
+  const d = app.diagnosticarFechamento();
+  assert.ok(d.includes('aba "Dez"') && d.includes('cabeçalho na linha 3') && d.includes('7 pessoas'));
+  assert.ok(d.includes('SUPERVISOR COMERCIAL (1)') && d.includes('Sul Joinville'));
+  assert.ok(!/LIA SUPERVISORA|ANA APOIO|GIL GESTOR/i.test(d), 'nomes no diagnostico');
+  for (let i = 1; i <= 8; i++) assert.ok(!d.includes(String(sal(i))));
+});
+
+t('atualizacao diaria: liga uma vez so, mesmo rodando duas vezes', () => {
+  const app = carregarApp(arqs, { factorial: FACTORIAL_TESTE, fechamento: FECHAMENTO_TESTE });
+  app.prepararPlanilha(); app.prepararPlanilha();
+  assert.equal(app.gatilhos.length, 1);
+  assert.equal(app.gatilhos[0].fn, 'atualizarColaboradores');
+});
+
+t('fechamento sem acesso: cai no Factorial do painel e avisa', () => {
+  const app = appPronto(); // sem fechamento configurado: os arquivos padrao nao abrem no teste
+  assert.ok(app.prepararPlanilha().includes('Fonte: Factorial'));
 });
 
 t('projeto independente (fora da planilha) cria a propria planilha', () => {
