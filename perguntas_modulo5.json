@@ -29,31 +29,31 @@
   },
   {
     "tipo": "multipla",
-    "texto": "O líder quer entender por que a pessoa está chegando atrasada, sem julgar e sem já dar a resposta pronta. Qual pergunta ele faz?",
+    "texto": "A pessoa vai fazer uma tarefa nova pela primeira vez e está insegura. O líder quer apoiar sem fazer por ela. O que ele faz?",
     "alts": [
-      "\"Você vai chegar no horário amanhã?\"",
-      "\"Você sabe que atrasar prejudica a equipe, né?\"",
-      "\"O que tem feito você chegar atrasada?\"",
-      "\"Por que você é sempre a última a chegar?\""
+      "Explica uma vez e cobra o resultado",
+      "Entrega tudo pronto para ela copiar",
+      "Faz junto no começo e acompanha na semana",
+      "Pede para um colega fazer no lugar dela"
     ],
     "certas": [
       "C"
     ],
-    "explica": "A pergunta poderosa é aberta, não dá a resposta e não julga. A primeira é fechada, a segunda já conduz a resposta e a quarta, mesmo com \"por que\", já concluiu que a pessoa é sempre a última."
+    "explica": "Apoio é dar ferramentas práticas e dizer \"estamos juntos nessa\": fazer junto com a pessoa no começo e perguntar durante a semana como está sendo. Sem resolver pela pessoa."
   },
   {
     "tipo": "multipla",
-    "texto": "O PZ da loja não melhora há 3 meses. O gestor quer chegar no que a pessoa precisa desenvolver. Qual é o caminho?",
+    "texto": "Antes de cobrar o resultado de alguém, o que o líder precisa ter deixado claro?",
     "alts": [
-      "Mostra onde a loja perde e investiga a causa",
-      "Pede mais empenho da equipe",
-      "Manda ela fazer um treinamento",
-      "Compara com a loja que mais vende"
+      "O que a empresa espera dela",
+      "O que acontece se ela não entregar",
+      "Quanto os colegas entregam",
+      "Qual foi o resultado do mês passado"
     ],
     "certas": [
       "A"
     ],
-    "explica": "Em necessidades de desenvolvimento, o líder traz fato, dado e indicador: mostra onde a loja perde e investiga a causa até chegar no que falta desenvolver (por exemplo, posicionamento)."
+    "explica": "Na Clareza, o líder entende o que a pessoa espera e deixa claro o que a empresa espera do trabalho dela: o que se espera, a postura necessária e as entregas. Só dá para cobrar o que foi deixado claro."
   },
   {
     "tipo": "multipla",
