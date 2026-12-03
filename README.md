@@ -50,3 +50,9 @@ O `.gitignore` bloqueia `.xlsx`, `.xls`, `.csv` e chaves. As chaves do Factorial
   Nordeste 8,0% (igual usando a média do quadro do início e do fim do mês) e Litoral 18,4% (apresentado 18,2%).
   Total de saídas: Forms tem 12, a apresentação tem 11 (diferença não explicada; usar o Forms).
 - O campo "Tipo de contrato" do Factorial vem vazio. Inferido por cargo (estágio) e empresa (cooperativa).
+
+## Acompanhamentos (Criando Responsáveis)
+Site em Apps Script para os líderes registrarem acompanhamentos, gerarem o PDF por pessoa e alimentarem o painel do gestor.
+Código em `app-acompanhamento/` (instalação: `app-acompanhamento/INSTALACAO.md`); arquivo único para colar no Google:
+`app-acompanhamento/dist/Acompanhamentos.gs` (gerar com `node tools/build-acompanhamento.js`).
+Testes (pessoas inventadas): `node tests/acompanhamento.test.js`.

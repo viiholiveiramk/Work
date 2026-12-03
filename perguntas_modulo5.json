@@ -1,0 +1,100 @@
+[
+  {
+    "tipo": "multipla",
+    "texto": "O líder pergunta: \"o que te motiva a estar aqui? Isso tem a ver com o seu sonho?\" Qual parte do CVV está sendo trabalhada?",
+    "alts": [
+      "Visão",
+      "Clareza",
+      "Vontade",
+      "Intenção"
+    ],
+    "certas": [
+      "B"
+    ],
+    "explica": "Clareza inclui a conexão com propósito: entender o que motiva a pessoa e como o que ela faz leva ao sonho dela e ao propósito da Tintomax. Visão é mostrar para onde podemos ir."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "Na postura do líder em Vontade, quase tudo parece boa ideia. Só uma dessas atitudes NÃO combina. Qual?",
+    "alts": [
+      "Manter sigilo do que ela conta",
+      "Elogiar quando ela faz certo",
+      "Ser otimista e não desistir dela",
+      "Concordar que a culpa é da loja"
+    ],
+    "certas": [
+      "D"
+    ],
+    "explica": "A postura do líder é ser otimista, não comprar as dores, responsabilizar (\"qual é a sua parte nisso?\"), elogiar, incentivar e manter sigilo. Concordar que a culpa é de fora é comprar a dor."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "A pessoa vai fazer uma tarefa nova pela primeira vez e está insegura. O líder quer apoiar sem fazer por ela. O que ele faz?",
+    "alts": [
+      "Explica uma vez e cobra o resultado",
+      "Entrega tudo pronto para ela copiar",
+      "Faz junto no começo e acompanha na semana",
+      "Pede para um colega fazer no lugar dela"
+    ],
+    "certas": [
+      "C"
+    ],
+    "explica": "Apoio é dar ferramentas práticas e dizer \"estamos juntos nessa\": fazer junto com a pessoa no começo e perguntar durante a semana como está sendo. Sem resolver pela pessoa."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "Antes de cobrar o resultado de alguém, o que o líder precisa ter deixado claro?",
+    "alts": [
+      "O que a empresa espera dela",
+      "O que acontece se ela não entregar",
+      "Quanto os colegas entregam",
+      "Qual foi o resultado do mês passado"
+    ],
+    "certas": [
+      "A"
+    ],
+    "explica": "Na Clareza, o líder entende o que a pessoa espera e deixa claro o que a empresa espera do trabalho dela: o que se espera, a postura necessária e as entregas. Só dá para cobrar o que foi deixado claro."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "A pessoa explicou que está mal e contou o motivo. O líder tem vontade de resolver tudo na hora. O que o módulo pede?",
+    "alts": [
+      "Dar a solução, pois tem experiência",
+      "Perguntar o que ela vai fazer para resolver",
+      "Dizer que resolve com a gestão",
+      "Mudar de assunto para não aprofundar"
+    ],
+    "certas": [
+      "B"
+    ],
+    "explica": "Depois de entender, o líder conduz para a ação: \"o que você vai fazer para resolver esse problema?\", \"qual direcionamento você quer seguir?\". Ele não resolve pela pessoa."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "Vocês combinaram um prazo, o dia chegou e a pessoa não entregou. Ser constante é não deixar o combinado morrer. O que o líder faz?",
+    "alts": [
+      "Espera ela vir falar com ele",
+      "Dá mais um mês de prazo",
+      "Passa a tarefa para outra pessoa",
+      "Cobra e marca de novo na mesma semana"
+    ],
+    "certas": [
+      "D"
+    ],
+    "explica": "Persistência é ser fiel à agenda e honrar o combinado: chegou o dia, o líder cobra. Se a pessoa não pôde, avisa antes e remarca para a mesma semana."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "Num acompanhamento, o líder conversa sobre onde a pessoa pode chegar, quais são os próximos passos e o que ela precisa aprender para chegar lá. Qual parte do CVV é essa?",
+    "alts": [
+      "Visão",
+      "Clareza",
+      "Vontade",
+      "Intenção"
+    ],
+    "certas": [
+      "A"
+    ],
+    "explica": "Visão é enxergar além do agora e mostrar para onde queremos ir: caminhos possíveis, próximos passos e o que a pessoa precisa desenvolver."
+  }
+]
