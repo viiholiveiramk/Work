@@ -1,0 +1,86 @@
+[
+  {
+    "tipo": "multipla",
+    "texto": "Qual frase do líder é uma conversa de VISÃO?",
+    "alts": [
+      "\"O que está acontecendo com você ultimamente?\"",
+      "\"Daqui a um ano você pode ser consultora; para isso falta dominar a venda técnica.\"",
+      "\"Combinamos que você avisa antes de faltar, certo?\"",
+      "\"Isso sempre foi assim ou começou agora?\""
+    ],
+    "certas": ["B"],
+    "explica": "Visão é enxergar além do agora e mostrar para onde queremos ir. A primeira e a última frases são de Clareza (entender a pessoa), e a terceira é de Vontade (honrar o combinado)."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "O apoio reclama toda semana que não tem tempo. Segundo o módulo, o que o líder investiga?",
+    "alts": [
+      "Quantas horas ele trabalha por dia",
+      "Se ele precisa de mais um apoio na loja",
+      "Quais são as prioridades e se ele tenta fazer tudo sozinho",
+      "Se ele está satisfeito com o salário"
+    ],
+    "certas": ["C"],
+    "explica": "Problema raiz é a causa real, e não o sintoma. Aqui: ele tem clareza do que realmente importa? Está tentando fazer tudo sozinho? Quer mostrar que dá conta?"
+  },
+  {
+    "tipo": "multipla",
+    "texto": "Qual destas é uma pergunta poderosa?",
+    "alts": [
+      "\"Você acha que precisa se organizar melhor?\"",
+      "\"Não seria melhor chegar mais cedo?\"",
+      "\"Por que você sempre erra isso?\"",
+      "\"O que você já tentou fazer diferente, e como foi?\""
+    ],
+    "certas": ["D"],
+    "explica": "A pergunta poderosa é aberta, investiga (o quê, como, quando, por quê) e não dá a resposta nem julga. A terceira começa com \"por que\", mas já concluiu que a pessoa \"sempre erra\"."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "Na abertura, a pessoa responde \"não estou bem\". Qual é a próxima pergunta do fluxo?",
+    "alts": [
+      "\"O que está acontecendo?\"",
+      "\"O que você está buscando desenvolver agora?\"",
+      "\"Qual direcionamento você quer seguir?\"",
+      "\"O que você vai fazer para resolver esse problema?\""
+    ],
+    "certas": ["A"],
+    "explica": "Primeiro vem a pergunta exploratória, para entender o que acontece na vida da pessoa. Só depois se conduz para a ação. A segunda pergunta é do caminho de quem responde \"estou bem\"."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "O liderado não bateu o indicador. Qual postura de Vontade o módulo ensina?",
+    "alts": [
+      "Entender a dor dele e assumir parte do problema",
+      "Seguir otimista, sem comprar a dor, e perguntar \"qual é a sua parte nisso?\"",
+      "Dar a solução pronta para ele não perder tempo",
+      "Reduzir a meta para ele não desanimar"
+    ],
+    "certas": ["B"],
+    "explica": "A postura do líder é ser otimista, não comprar as dores e responsabilizar: \"qual é a sua parte nisso?\". Sem desistir da pessoa nem do objetivo."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "Chegou o dia combinado e a pessoa não fez. O que o líder faz?",
+    "alts": [
+      "Deixa passar e retoma só no próximo acompanhamento",
+      "Dá um prazo maior para ela não se sentir pressionada",
+      "Troca a tarefa por uma mais fácil",
+      "Cobra o combinado e remarca para a mesma semana"
+    ],
+    "certas": ["D"],
+    "explica": "Persistência é ser fiel à agenda e honrar o combinado: chegou o dia, o líder cobra. Se a pessoa não pode, ela avisa com antecedência e remarca para a mesma semana."
+  },
+  {
+    "tipo": "multipla",
+    "texto": "Para falar de desenvolvimento sem ser subjetivo, o que o líder leva?",
+    "alts": [
+      "Fato, dado e indicador",
+      "A opinião da equipe sobre ele",
+      "A comparação com outro colaborador",
+      "A experiência dele mesmo no cargo"
+    ],
+    "certas": ["A"],
+    "explica": "As necessidades de desenvolvimento se trabalham com fato, dado e indicador, para ser menos subjetivo e mais profissional. Exemplo: mostrar o relatório onde a loja perde."
+  }
+]
